@@ -177,6 +177,16 @@ class IntegrationService extends ApiService {
     );
   }
 
+  async getGitHubNewInstallationUrl(
+    workspaceSlug: string,
+    connectionId: number,
+  ): Promise<InstallUrlResponse> {
+    return this.request<InstallUrlResponse>(
+      `/${workspaceSlug}/integrations/github/connections/${connectionId}/new-installation-url`,
+      { method: "GET" },
+    );
+  }
+
   /**
    * Start fresh user-scoped verification for one explicitly selected existing
    * GitHub App installation.

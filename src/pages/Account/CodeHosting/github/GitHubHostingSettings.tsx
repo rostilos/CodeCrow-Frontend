@@ -91,7 +91,7 @@ export default function GitHubHostingSettings({
     GitHubInstallationCandidate[]
   >([]);
   const [isLoadingCandidates, setIsLoadingCandidates] = useState(false);
-  const [selectedCandidateId, setSelectedCandidateId] = useState<number | null>(
+  const [selectedCandidateId, setSelectedCandidateId] = useState<number | "new" | null>(
     null,
   );
   const { toast } = useToast();
@@ -212,14 +212,6 @@ export default function GitHubHostingSettings({
       )
       .then((candidates) => {
         setInstallationCandidates(candidates);
-        if (candidates.length === 0) {
-          toast({
-            title: "No reusable installation found",
-            description:
-              "The GitHub installation is no longer available. Start the connection again to install CodeCrow.",
-            variant: "destructive",
-          });
-        }
       })
       .catch((error: any) => {
         toast({
@@ -246,20 +238,22 @@ export default function GitHubHostingSettings({
     setSearchParams(next, { replace: true });
   };
 
-  const verifyExistingInstallation = async (installationId: number) => {
+  const selectInstallation = async (installationId: number | "new") => {
     if (!currentWorkspace || candidateConnectionId == null) return;
     try {
       setSelectedCandidateId(installationId);
       const response =
-        await integrationService.getGitHubInstallationCandidateVerificationUrl(
-          currentWorkspace.slug,
-          candidateConnectionId,
-          installationId,
-        );
+        installationId === "new"
+          ? await integrationService.getGitHubNewInstallationUrl(currentWorkspace.slug, candidateConnectionId)
+          : await integrationService.getGitHubInstallationCandidateVerificationUrl(
+              currentWorkspace.slug,
+              candidateConnectionId,
+              installationId,
+            );
       window.location.href = response.installUrl;
     } catch (error: any) {
       toast({
-        title: "Could not verify GitHub installation",
+        title: "Could not continue GitHub setup",
         description: error.message || "Start the GitHub connection again.",
         variant: "destructive",
       });
@@ -398,7 +392,7 @@ export default function GitHubHostingSettings({
         title: "Connection deleted",
         description:
           connectionToDelete.type === "app"
-            ? "The connection and its exact GitHub App installation were removed."
+            ? "The GitHub connection was removed from this workspace."
             : "The connection has been removed.",
       });
       await fetchConnections();
@@ -884,12 +878,11 @@ export default function GitHubHostingSettings({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Use an existing GitHub installation
+              Connect a GitHub account
             </AlertDialogTitle>
             <AlertDialogDescription>
-              CodeCrow is already installed for more than one account available
-              to your verified GitHub user. Choose the exact account to connect
-              to this workspace.
+              Choose an existing installation or install the App on another
+              account or organization.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
@@ -907,7 +900,7 @@ export default function GitHubHostingSettings({
                   className="h-auto w-full justify-start gap-3 p-3"
                   disabled={selectedCandidateId != null}
                   onClick={() =>
-                    verifyExistingInstallation(candidate.installationId)
+                    selectInstallation(candidate.installationId)
                   }
                 >
                   {candidate.accountAvatarUrl ? (
@@ -939,6 +932,12 @@ export default function GitHubHostingSettings({
             )}
           </div>
           <AlertDialogFooter>
+            <Button
+              disabled={selectedCandidateId != null}
+              onClick={() => selectInstallation("new")}
+            >
+              Install on another account
+            </Button>
             <AlertDialogCancel
               onClick={closeCandidateSelection}
               disabled={selectedCandidateId != null}
@@ -956,8 +955,8 @@ export default function GitHubHostingSettings({
             <AlertDialogTitle>Delete Connection</AlertDialogTitle>
             <AlertDialogDescription>
               This connection can be deleted only after its projects are
-              removed or unbound. For an App connection, CodeCrow will also
-              uninstall that exact GitHub App installation.
+              removed or unbound. Deleting the last connection to a GitHub App
+              installation also uninstalls the App from that GitHub account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
