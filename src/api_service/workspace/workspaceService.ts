@@ -23,13 +23,13 @@ export interface WorkspaceMemberDTO {
   email: string;
   avatarUrl?: string;
   role: string;
+  status: string;
   joinedAt: string;
 }
 
-export interface InviteRequest {
-  username: string;
-  role: string;
-}
+export type InviteRequest = (
+  { username: string; email?: never } | { email: string; username?: never }
+) & { role: string };
 
 export interface UserRole {
   role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'REVIEWER';
@@ -113,10 +113,15 @@ class WorkspaceService extends ApiService {
     }, true);
   }
 
-  async acceptInvite(workspaceSlug: string): Promise<void> {
-    await this.request<void>(`/workspace/${workspaceSlug}/invite/accept`, {
+  async acceptInvite(workspaceSlug: string, token: string): Promise<void> {
+    await this.request<void>(`/workspace/${encodeURIComponent(workspaceSlug)}/invite/accept`, {
       method: 'POST',
+      body: JSON.stringify({ token }),
     }, true);
+  }
+
+  async revokeInvite(workspaceSlug: string, memberId: number): Promise<void> {
+    await this.request(`/workspace/${workspaceSlug}/invite/${memberId}`, { method: 'DELETE' }, true);
   }
 
   async getUserRole(workspaceSlug: string): Promise<UserRole> {

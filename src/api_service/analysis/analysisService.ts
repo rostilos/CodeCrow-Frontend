@@ -53,17 +53,10 @@ export interface PullRequestsByBranchResponse {
   [branchName: string]: PullRequestDTO[];
 }
 
-export interface PullRequestDTO {
-  id: number;
-  prNumber: number;
-  commitHash: string;
-  sourceBranchName?: string;
-  targetBranchName: string;
+export interface PullRequestDTO extends PullRequestSummary {
   status?: string;
   createdAt?: string;
   updatedAt?: string;
-  title?: string;
-  description?: string;
   analysisResult?: "PASSED" | "FAILED" | "SKIPPED" | null;
   highSeverityCount?: number;
   mediumSeverityCount?: number;
@@ -102,11 +95,21 @@ export interface AnalysisReportResponse {
 }
 
 export interface PullRequestsResponse {
-  content: PullRequestSummary[];
+  content: PullRequestDTO[];
   totalElements: number;
   totalPages: number;
   currentPage: number;
   pageSize: number;
+}
+
+export interface BranchOption {
+  name: string;
+  analysisResult: PullRequestDTO["analysisResult"];
+}
+
+interface BranchOptionsResponse {
+  content: BranchOption[];
+  hasNext: boolean;
 }
 
 export interface ProjectSummaryResponse {
@@ -460,15 +463,31 @@ class AnalysisService extends ApiService {
     namespace: string,
     page: number = 1,
     pageSize: number = 20,
+    options: { search?: string; prId?: string; prNumber?: string; signal?: AbortSignal } = {},
   ): Promise<PullRequestsResponse> {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      pageSize: pageSize.toString(),
-    });
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (options.search) params.set("search", options.search);
+    if (options.prId) params.set("prId", options.prId);
+    if (options.prNumber) params.set("prNumber", options.prNumber);
 
     return this.request<PullRequestsResponse>(
-      `/${workspaceSlug}/project/${namespace}/pull-requests?${params.toString()}`,
-      {},
+      `/${workspaceSlug}/project/${namespace}/pull-requests?${params}`,
+      { signal: options.signal },
+      true,
+    );
+  }
+
+  async getBranchOptions(
+    workspaceSlug: string,
+    namespace: string,
+    page: number,
+    search: string,
+    signal: AbortSignal,
+  ): Promise<BranchOptionsResponse> {
+    const params = new URLSearchParams({ page: String(page), search });
+    return this.request(
+      `/${workspaceSlug}/project/${namespace}/pull-requests/branch-options?${params}`,
+      { signal },
       true,
     );
   }

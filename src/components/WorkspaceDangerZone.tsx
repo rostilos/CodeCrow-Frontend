@@ -55,7 +55,7 @@ export default function WorkspaceDangerZone() {
         workspaceService.getDeletionStatus(currentWorkspace.slug),
       ]);
       
-      setMembers(membersData.filter(m => m.role !== 'OWNER'));
+      setMembers(membersData.filter(m => m.role !== 'OWNER' && m.status === 'ACTIVE'));
       setPendingTransfer(pending);
       setTransferHistory(history.filter(t => t.status !== 'PENDING'));
       setDeletionStatus(deletion);

@@ -98,6 +98,7 @@ const ImportProjectPage = lazy(
 const BillingSettings = lazy(
   () => import("./pages/Account/Billing/BillingSettings.tsx"),
 );
+const WorkspaceInvite = lazy(() => import("./pages/WorkspaceInvite"));
 const WorkspaceSelection = lazy(() => import("./pages/WorkspaceSelection.tsx"));
 const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard.tsx"));
 const IssueDetails = lazy(
@@ -203,6 +204,10 @@ const App = () => (
                 </>
               )}
 
+              <Route
+                path="/workspace/invite/:workspaceSlug"
+                element={<ProtectedRoute><WorkspaceInvite /></ProtectedRoute>}
+              />
               <Route
                 path="/workspace"
                 element={

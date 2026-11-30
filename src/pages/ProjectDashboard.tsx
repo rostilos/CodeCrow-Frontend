@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useParams,
   useNavigate,
@@ -41,7 +44,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -53,7 +55,6 @@ import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -65,6 +66,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { authUtils } from "@/lib/auth";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import {
   projectService,
@@ -75,12 +77,8 @@ import { useToast } from "@/hooks/use-toast";
 import DetailedProjectStats, {
   DetailedProjectStatsData,
 } from "@/components/DetailedProjectStats";
-import {
-  analysisService,
-  PullRequestsByBranchResponse,
-} from "@/api_service/analysis/analysisService";
+import { analysisService } from "@/api_service/analysis/analysisService";
 import { usePermissions } from "@/hooks/usePermissions";
-import BranchPRHierarchy from "@/components/BranchPRHierarchy";
 import { ReviewChecksPanel } from "@/components/ReviewChecksPanel";
 import IssuesByFileDisplay from "@/components/IssuesByFileDisplay";
 import IssueFilterPanel, { IssueFilters } from "@/components/IssueFilterPanel";
@@ -97,6 +95,7 @@ import { GitGraphViewer } from "@/components/GitGraph/GitGraphViewer";
 import { RepositoryIndexExplorer } from "@/components/RepositoryIndex/RepositoryIndexExplorer";
 import type {
   AnalysisIssue,
+  BranchOption,
   PullRequestSummary,
   PullRequestDTO,
   AnalysisIssueSummary,
@@ -178,6 +177,13 @@ function isDashboardSubTab(value: string | null): value is DashboardSubTab {
 }
 
 export default function ProjectDashboard() {
+  const { workspaceSlug, namespace } = useParams();
+  const { currentWorkspace } = useWorkspace();
+  if (workspaceSlug !== currentWorkspace?.slug) return null;
+  return <ProjectDashboardContent key={`${workspaceSlug}/${namespace}`} />;
+}
+
+function ProjectDashboardContent() {
   const { namespace } = useParams();
   const navigate = useNavigate();
   const routes = useWorkspaceRoutes();
@@ -189,7 +195,6 @@ export default function ProjectDashboard() {
     useState<DetailedProjectStatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(true);
-  const [pullRequests, setPullRequests] = useState<PullRequestSummary[]>([]);
   const [analysisIssues, setAnalysisIssues] = useState<AnalysisIssue[]>([]);
   const [issueSummary, setIssueSummary] = useState<AnalysisIssueSummary | null>(
     null,
@@ -209,8 +214,6 @@ export default function ProjectDashboard() {
   const [versionCommitHash, setVersionCommitHash] = useState<string | null>(
     null,
   );
-  const [prSelectOpen, setPrSelectOpen] = useState(false);
-  const [prSearchQuery, setPrSearchQuery] = useState("");
   const [filters, setFilters] = useState<IssueFilters>({
     severity: "ALL",
     status: "open",
@@ -221,6 +224,7 @@ export default function ProjectDashboard() {
     dateTo: undefined,
   });
   const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
+  const [selectedBranchOption, setSelectedBranchOption] = useState<BranchOption | null>(null);
   const [branchIssues, setBranchIssues] = useState<AnalysisIssue[]>([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchIssuesPage, setBranchIssuesPage] = useState(1);
@@ -228,14 +232,8 @@ export default function ProjectDashboard() {
   const [branchIssuesPageSize] = useState(50);
   const branchIssuesLoaded = useRef(false);
   const { canManageWorkspace, canReview } = usePermissions();
-  const [branches, setBranches] = useState<string[]>([]);
-  const [prsByBranch, setPrsByBranch] = useState<PullRequestsByBranchResponse>(
-    {},
-  );
-  const [defaultBranchName, setDefaultBranchName] = useState<string | null>(
-    null,
-  );
   const [selectOpen, setSelectOpen] = useState(false);
+  const [selectorTab, setSelectorTab] = useState<"branch" | "pr">("branch");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectionType, setSelectionType] = useState<"branch" | "pr">(() => searchParams.has("prId") || searchParams.has("prNumber") ? "pr" : "branch");
   const [branchStats, setBranchStats] =
@@ -251,6 +249,40 @@ export default function ProjectDashboard() {
   const [qaDoc, setQaDoc] = useState<QaDocDocumentResponse | null>(null);
   const [qaDocLoading, setQaDocLoading] = useState(false);
   const [qaDocError, setQaDocError] = useState<string | null>(null);
+
+  const workspaceSlug = currentWorkspace?.slug;
+  const queryClient = useQueryClient();
+  const selectorKey = ["project-selector", authUtils.getUser()?.id, workspaceSlug, namespace];
+  const defaultBranchName = project?.defaultBranchStats?.branchName;
+  const delayedSearch = useDebounce(searchQuery.trim(), 300);
+  const debouncedSearch = searchQuery.trim() ? delayedSearch : "";
+  const branchSearch = selectOpen && selectorTab === "branch" ? debouncedSearch : "";
+  const prSearch = selectOpen && selectorTab === "pr" ? debouncedSearch : "";
+  const branchOptions = useInfiniteQuery({
+    queryKey: [...selectorKey, "branch", branchSearch],
+    enabled: Boolean(workspaceSlug && namespace),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      analysisService.getBranchOptions(workspaceSlug!, namespace!, pageParam, branchSearch, signal),
+    getNextPageParam: (lastPage, _, lastPageParam) => lastPage.hasNext ? lastPageParam + 1 : undefined,
+    staleTime: 30_000,
+  });
+  const prOptions = useInfiniteQuery({
+    queryKey: [...selectorKey, "pr", prSearch],
+    enabled: Boolean(workspaceSlug && namespace),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      analysisService.getPullRequests(workspaceSlug!, namespace!, pageParam, 50, { search: prSearch, signal }),
+    getNextPageParam: (lastPage) =>
+      lastPage.currentPage < lastPage.totalPages ? lastPage.currentPage + 1 : undefined,
+    staleTime: 30_000,
+  });
+  const branches = branchOptions.data?.pages.flatMap((page) => page.content) ?? [];
+  const pullRequests = prOptions.data?.pages.flatMap((page) => page.content) ?? [];
+  const selectorOptions = selectorTab === "branch" ? branchOptions : prOptions;
+  const searchPending = searchQuery.trim() !== debouncedSearch;
+  const selectedBranchStatus = (branches.find((branch) => branch.name === selectedBranch) ??
+    (selectedBranchOption?.name === selectedBranch ? selectedBranchOption : null))?.analysisResult;
 
   const loadQaDocForPR = useCallback(
     async (prNumber: number) => {
@@ -278,8 +310,6 @@ export default function ProjectDashboard() {
 
   useEffect(() => {
     loadProject();
-    loadProjectAnalysis();
-    loadBranches();
 
     // Load source availability for conditional Source Code tab
     if (currentWorkspace && namespace) {
@@ -381,16 +411,43 @@ export default function ProjectDashboard() {
   const urlPrNumber = searchParams.get("prNumber");
   const urlVersion = searchParams.get("version");
 
+  const prLookupKey = [...selectorKey, "selected-pr", urlPrId, urlPrNumber];
+  const linkedPR = useQuery({
+    queryKey: prLookupKey,
+    enabled: Boolean(workspaceSlug && namespace && (urlPrId || urlPrNumber)),
+    queryFn: async ({ signal }) => {
+      const result = await analysisService.getPullRequests(workspaceSlug!, namespace!, 1, 1, {
+        prId: urlPrId || undefined,
+        prNumber: urlPrId ? undefined : urlPrNumber || undefined,
+        signal,
+      });
+      return result.content[0] ?? null;
+    },
+    staleTime: Infinity,
+  });
+
   useEffect(() => {
     if (!urlPrId && !urlPrNumber) return;
-    const pr = [...pullRequests, ...Object.values(prsByBranch).flat()].find((item) =>
-      urlPrId ? String(item.id) === urlPrId : String(item.prNumber) === urlPrNumber,
-    );
-    if (!pr) return;
     setSelectionType("pr");
-    setSelectedPR(pr);
-    loadAnalysisIssuesForPR(pr, urlVersion ? parseInt(urlVersion) : undefined);
-  }, [urlPrId, urlPrNumber, urlVersion, pullRequests, prsByBranch, namespace, currentWorkspace]);
+    setSelectedPR(linkedPR.data ?? null);
+    if (linkedPR.data) {
+      loadAnalysisIssuesForPR(linkedPR.data, urlVersion ? parseInt(urlVersion) : undefined);
+    } else {
+      analysisRequest.current++;
+      setAnalysisLoading(false);
+    }
+  }, [urlPrId, urlPrNumber, urlVersion, linkedPR.data, workspaceSlug, namespace]);
+
+  const firstBranch = !branchSearch ? branchOptions.data?.pages[0]?.content[0]?.name : undefined;
+  useEffect(() => {
+    if (!firstBranch || urlPrId || urlPrNumber || searchParams.get("branch")) return;
+    setSelectedBranch(firstBranch);
+    setSelectionType("branch");
+    loadBranchData(firstBranch);
+    const params = new URLSearchParams(searchParams);
+    params.set("branch", firstBranch);
+    setSearchParams(params, { replace: true });
+  }, [firstBranch, urlPrId, urlPrNumber, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (selectionType === "pr" && selectedPR && prTab === "qa-doc") {
@@ -491,54 +548,6 @@ export default function ProjectDashboard() {
     }
   };
 
-  const loadBranches = async () => {
-    if (!currentWorkspace || !namespace) return;
-
-    try {
-      const projectData = await projectService.getProjectByNamespace(
-        currentWorkspace.slug,
-        namespace,
-      );
-      const defaultBranch = projectData.defaultBranchStats?.branchName || null;
-      setDefaultBranchName(defaultBranch);
-
-      const data = await analysisService.getPullRequestsByBranch(
-        currentWorkspace.slug,
-        namespace,
-      );
-      const branchList = Object.keys(data);
-      setBranches(branchList);
-      setPrsByBranch(data);
-
-      // Auto-select default branch or first branch if no selection
-      const urlPrId = searchParams.get("prId");
-      const urlPrNumber = searchParams.get("prNumber");
-      const urlBranch = searchParams.get("branch");
-
-      if (!urlPrId && !urlPrNumber && !urlBranch && branchList.length > 0) {
-        const branchToSelect =
-          defaultBranch && branchList.includes(defaultBranch)
-            ? defaultBranch
-            : branchList[0];
-        setSelectedBranch(branchToSelect);
-        setSelectionType("branch");
-        loadBranchData(branchToSelect);
-
-        // Update URL
-        const newParams = new URLSearchParams(searchParams);
-        newParams.set("branch", branchToSelect);
-        setSearchParams(newParams, { replace: true });
-      }
-    } catch (error: any) {
-      console.error("Failed to load branches:", error);
-      toast({
-        title: "Error loading branches",
-        description: error.message || "Could not load branches",
-        variant: "destructive",
-      });
-    }
-  };
-
   const loadBranchData = async (branchName: string) => {
     if (!currentWorkspace || !namespace) return;
 
@@ -576,24 +585,6 @@ export default function ProjectDashboard() {
     } finally {
       setBranchLoading(false);
       setStatsLoading(false);
-    }
-  };
-
-  const loadProjectAnalysis = async () => {
-    if (!namespace || !currentWorkspace) return;
-
-    try {
-      const pullRequestsResponse = await analysisService.getPullRequests(
-        currentWorkspace.slug,
-        namespace,
-      );
-      // Sort by PR number in descending order (highest first)
-      const sortedPullRequests = (pullRequestsResponse.content || []).sort(
-        (a, b) => b.prNumber - a.prNumber,
-      );
-      setPullRequests(sortedPullRequests);
-    } catch (error: any) {
-      console.error("Failed to load project analysis:", error);
     }
   };
 
@@ -718,8 +709,8 @@ export default function ProjectDashboard() {
     try {
       // Run independent loads in parallel for better performance
       const refreshPromises: Promise<any>[] = [
-        loadProjectAnalysis(),
-        loadBranches(),
+        queryClient.invalidateQueries({ queryKey: selectorKey, predicate: (query) =>
+          query.queryKey[selectorKey.length] !== "selected-pr" }),
         loadDetailedStats(),
       ];
 
@@ -765,6 +756,7 @@ export default function ProjectDashboard() {
 
   const handlePRChange = async (pr: PullRequestSummary | PullRequestDTO) => {
     setSelectedPR(pr);
+    setSearchQuery("");
     setSelectOpen(false);
     setSelectionType("pr");
 
@@ -783,12 +775,15 @@ export default function ProjectDashboard() {
     // Update URL with prId (remove filter params)
     const newParams = new URLSearchParams();
     newParams.set("prId", String(pr.id));
+    queryClient.setQueryData([...selectorKey, "selected-pr", String(pr.id), null], pr);
     setSearchParams(newParams);
-
   };
 
-  const handleBranchChange = async (branchName: string) => {
+  const handleBranchChange = async (option: BranchOption) => {
+    const branchName = option.name;
+    setSelectedBranchOption(option);
     setSelectedBranch(branchName);
+    setSearchQuery("");
     setSelectOpen(false);
     setSelectionType("branch");
 
@@ -958,18 +953,6 @@ export default function ProjectDashboard() {
     setPrTab("issues");
   };
 
-  const handlePRSelect = (pr: PullRequestDTO) => {
-    const prSummary: PullRequestSummary = {
-      id: pr.id,
-      prNumber: pr.prNumber,
-      commitHash: pr.commitHash,
-      sourceBranchName: pr.sourceBranchName,
-      targetBranchName: pr.targetBranchName,
-    };
-    setSelectedPR(prSummary);
-    loadAnalysisIssuesForPR(prSummary);
-  };
-
   const handleUpdateIssueStatus = async (
     issueId: string,
     newStatus: "open" | "resolved",
@@ -1002,34 +985,11 @@ export default function ProjectDashboard() {
         ),
       );
 
-      // Update PR status in prsByBranch if analysisResult changed
-      if (
-        response.success &&
-        response.analysisId &&
-        response.analysisResult !== undefined
-      ) {
-        setPrsByBranch((prev) => {
-          const updated = { ...prev };
-          for (const branchName of Object.keys(updated)) {
-            updated[branchName] = updated[branchName].map((pr) => {
-              // Match by PR number or analysis ID relationship
-              if (selectedPR && pr.prNumber === selectedPR.prNumber) {
-                return {
-                  ...pr,
-                  analysisResult: response.analysisResult,
-                  totalIssues: response.totalIssues,
-                  highSeverityCount: response.highSeverityCount,
-                  mediumSeverityCount: response.mediumSeverityCount,
-                  lowSeverityCount: response.lowSeverityCount,
-                  infoSeverityCount: response.infoSeverityCount,
-                };
-              }
-              return pr;
-            });
-          }
-          return updated;
+      if (response.success && response.analysisId && response.analysisResult !== undefined) {
+        void queryClient.invalidateQueries({
+          queryKey: selectorKey,
+          predicate: (query) => query.queryKey[selectorKey.length] !== "selected-pr",
         });
-
         // Update selectedPR if it's a PullRequestDTO with analysisResult
         if (selectedPR && "analysisResult" in selectedPR) {
           setSelectedPR((prev) => {
@@ -1233,55 +1193,6 @@ export default function ProjectDashboard() {
     return true;
   });
 
-  // Filter branches and PRs based on search query
-  const filteredBranches = branches.filter((branch) => {
-    if (!searchQuery) return true;
-    return branch.toLowerCase().includes(searchQuery.toLowerCase());
-  });
-
-  // Get all PRs from prsByBranch (which has analysisResult) instead of pullRequests
-  // Sort by PR number descending (latest first)
-  const allPRsFromBranches: PullRequestDTO[] = Object.values(prsByBranch)
-    .flat()
-    .sort((a, b) => b.prNumber - a.prNumber);
-
-  const filteredPullRequests = allPRsFromBranches.filter((pr) => {
-    if (!searchQuery) return true;
-
-    const searchLower = searchQuery.toLowerCase();
-    const prNumber = String(pr.prNumber).toLowerCase();
-    const sourceBranch = (pr.sourceBranchName || "").toLowerCase();
-    const targetBranch = pr.targetBranchName.toLowerCase();
-    const commitHash = pr.commitHash.toLowerCase();
-
-    return (
-      prNumber.includes(searchLower) ||
-      sourceBranch.includes(searchLower) ||
-      targetBranch.includes(searchLower) ||
-      commitHash.includes(searchLower)
-    );
-  });
-
-  // Helper function to get the aggregated status for a branch based on its PRs
-  const getBranchStatus = (branchName: string): AnalysisResultType => {
-    const branchPRs = prsByBranch[branchName] || [];
-    if (branchPRs.length === 0) return null;
-
-    const prsWithStatus = branchPRs.filter((pr) => pr.analysisResult);
-    if (prsWithStatus.length === 0) return null;
-
-    // If any PR failed, the branch is considered failed
-    if (prsWithStatus.some((pr) => pr.analysisResult === "FAILED")) {
-      return "FAILED";
-    }
-    // If all PRs with status have passed, branch is passed
-    if (prsWithStatus.every((pr) => pr.analysisResult === "PASSED")) {
-      return "PASSED";
-    }
-    // Mixed states or all skipped
-    return "SKIPPED";
-  };
-
   // Filtered issues based on current selection
   // For branch issues: server returns pre-filtered results for status/severity/category/filePath/dates
   const currentFilteredIssues =
@@ -1378,13 +1289,13 @@ export default function ProjectDashboard() {
                 open={selectOpen}
                 onOpenChange={(open) => {
                   setSelectOpen(open);
-                  if (!open) setSearchQuery("");
+                  if (open) setSelectorTab(selectionType);
+                  else setSearchQuery("");
                 }}
               >
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    role="combobox"
                     aria-expanded={selectOpen}
                     className="max-w-[400px] justify-between h-9"
                     size="sm"
@@ -1393,9 +1304,9 @@ export default function ProjectDashboard() {
                       <span className="truncate flex items-center gap-2">
                         <GitBranch className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{selectedBranch}</span>
-                        {getBranchStatus(selectedBranch) && (
+                        {selectedBranchStatus && (
                           <AnalysisResultBadge
-                            result={getBranchStatus(selectedBranch)}
+                            result={selectedBranchStatus}
                             size="sm"
                             showLabel={false}
                           />
@@ -1437,133 +1348,161 @@ export default function ProjectDashboard() {
                     <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[500px] p-0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder="Search branches or pull requests..."
-                      value={searchQuery}
-                      onValueChange={setSearchQuery}
-                    />
-                    <CommandList className="max-h-[300px]">
-                      <CommandEmpty>
-                        No branches or pull requests found.
-                      </CommandEmpty>
-
-                      {filteredBranches.length > 0 && (
-                        <CommandGroup heading="Branches">
-                          {filteredBranches.map((branch) => {
-                            const branchStatus = getBranchStatus(branch);
-                            return (
-                              <CommandItem
-                                key={branch}
-                                value={branch}
-                                onSelect={() => handleBranchChange(branch)}
-                                className="text-sm"
-                              >
-                                <GitBranch className="mr-2 h-4 w-4 shrink-0" />
-                                <span className="truncate flex-1">
-                                  {branch}
-                                </span>
-                                {branchStatus && (
-                                  <AnalysisResultBadge
-                                    result={branchStatus}
-                                    size="sm"
-                                    showLabel={false}
-                                    className="ml-2"
-                                  />
-                                )}
-                                {defaultBranchName === branch && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="ml-2 text-[10px]"
-                                  >
-                                    Default
-                                  </Badge>
-                                )}
-                                <Check
-                                  className={cn(
-                                    "ml-2 h-4 w-4 shrink-0",
-                                    selectionType === "branch" &&
-                                      selectedBranch === branch
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
+                <PopoverContent className="w-[500px] max-w-[calc(100vw-2rem)] p-0" align="start">
+                  <Tabs value={selectorTab} onValueChange={(value: "branch" | "pr") => {
+                    setSelectorTab(value);
+                    setSearchQuery("");
+                  }}>
+                    <TabsList aria-label="Analysis type" className="m-2 grid grid-cols-2">
+                      <TabsTrigger value="branch">Branches</TabsTrigger>
+                      <TabsTrigger value="pr">Pull Requests</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value={selectorTab} className="mt-0">
+                      <Command shouldFilter={false} key={selectorTab}>
+                        <CommandInput
+                          aria-label={selectorTab === "branch" ? "Search branches" : "Search pull requests"}
+                          placeholder={selectorTab === "branch" ? "Search branches…" : "Search pull requests…"}
+                          value={searchQuery}
+                          onValueChange={setSearchQuery}
+                        />
+                        <CommandList
+                          key={debouncedSearch}
+                          label={selectorTab === "branch" ? "Branches" : "Pull requests"}
+                          aria-busy={searchPending || selectorOptions.isFetching}
+                          onScroll={({ currentTarget }) => {
+                            const { scrollHeight, scrollTop, clientHeight } = currentTarget;
+                            if (scrollHeight - scrollTop - clientHeight < 48 && selectorOptions.hasNextPage &&
+                                !searchPending && !selectorOptions.isFetching && !selectorOptions.isFetchNextPageError) {
+                              void selectorOptions.fetchNextPage({ cancelRefetch: false });
+                            }
+                          }}
+                        >
+                          {!searchPending && (
+                            <CommandGroup>
+                              {selectorTab === "branch"
+                                ? branches.map((branch) => (
+                                    <CommandItem
+                                      key={branch.name}
+                                      value={branch.name}
+                                      onSelect={() => handleBranchChange(branch)}
+                                      className="text-sm"
+                                    >
+                                      <GitBranch className="mr-2 h-4 w-4 shrink-0" />
+                                      <span className="truncate flex-1">
+                                        {branch.name}
+                                      </span>
+                                      {branch.analysisResult && (
+                                        <AnalysisResultBadge
+                                          result={branch.analysisResult}
+                                          size="sm"
+                                          showLabel={false}
+                                          className="ml-2"
+                                        />
+                                      )}
+                                      {defaultBranchName === branch.name && (
+                                        <Badge
+                                          variant="secondary"
+                                          className="ml-2 text-[10px]"
+                                        >
+                                          Default
+                                        </Badge>
+                                      )}
+                                      <Check
+                                        className={cn(
+                                          "ml-2 h-4 w-4 shrink-0",
+                                          selectionType === "branch" &&
+                                            selectedBranch === branch.name
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                ))
+                                : pullRequests.map((pr) => {
+                                  const prUrl = buildPrUrl(
+                                    project?.vcsProvider,
+                                    project?.projectVcsWorkspace,
+                                    getRepoSlug(project),
+                                    pr.prNumber,
+                                    project?.vcsBaseUrl,
+                                  );
+                                  return (
+                                    <CommandItem
+                                      key={pr.id}
+                                      value={String(pr.id)}
+                                      onSelect={() => handlePRChange(pr)}
+                                      className="text-sm"
+                                    >
+                                      <GitBranch className="mr-2 h-4 w-4 shrink-0" />
+                                      <span className="truncate flex-1">
+                                        PR #{pr.prNumber} -{" "}
+                                        {pr.sourceBranchName
+                                          ? `${pr.sourceBranchName} → ${pr.targetBranchName}`
+                                          : pr.targetBranchName}
+                                      </span>
+                                      {pr.analysisResult && (
+                                        <AnalysisResultBadge
+                                          result={
+                                            pr.analysisResult as AnalysisResultType
+                                          }
+                                          size="sm"
+                                          showLabel={false}
+                                          className="ml-2"
+                                        />
+                                      )}
+                                      {prUrl && (
+                                        <a
+                                          href={prUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="ml-2 text-muted-foreground hover:text-primary"
+                                          title="Open in VCS"
+                                        >
+                                          <ExternalLink className="h-3 w-3" />
+                                        </a>
+                                      )}
+                                      <Check
+                                        className={cn(
+                                          "ml-2 h-4 w-4 shrink-0",
+                                          selectionType === "pr" &&
+                                            selectedPR?.id === pr.id
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                  );
+                                })
+                              }
+                            </CommandGroup>
+                          )}
+                        </CommandList>
+                      </Command>
+                      {(searchPending || selectorOptions.isPending || selectorOptions.isFetchingNextPage) && (
+                        <p role="status" className="p-3 text-center text-sm text-muted-foreground">Loading…</p>
                       )}
-
-                      {filteredBranches.length > 0 &&
-                        filteredPullRequests.length > 0 && (
-                          <div className="px-2 py-1.5">
-                            <Separator />
-                          </div>
-                        )}
-
-                      {filteredPullRequests.length > 0 && (
-                        <CommandGroup heading="Pull Requests">
-                          {filteredPullRequests.map((pr) => {
-                            const prUrl = buildPrUrl(
-                              project?.vcsProvider,
-                              project?.projectVcsWorkspace,
-                              getRepoSlug(project),
-                              pr.prNumber,
-                              project?.vcsBaseUrl,
-                            );
-                            return (
-                              <CommandItem
-                                key={pr.id}
-                                value={String(pr.id)}
-                                onSelect={() => handlePRChange(pr)}
-                                className="text-sm"
-                              >
-                                <GitBranch className="mr-2 h-4 w-4 shrink-0" />
-                                <span className="truncate flex-1">
-                                  PR #{pr.prNumber} -{" "}
-                                  {pr.sourceBranchName
-                                    ? `${pr.sourceBranchName} → ${pr.targetBranchName}`
-                                    : pr.targetBranchName}
-                                </span>
-                                {pr.analysisResult && (
-                                  <AnalysisResultBadge
-                                    result={
-                                      pr.analysisResult as AnalysisResultType
-                                    }
-                                    size="sm"
-                                    showLabel={false}
-                                    className="ml-2"
-                                  />
-                                )}
-                                {prUrl && (
-                                  <a
-                                    href={prUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="ml-2 text-muted-foreground hover:text-primary"
-                                    title="Open in VCS"
-                                  >
-                                    <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
-                                <Check
-                                  className={cn(
-                                    "ml-2 h-4 w-4 shrink-0",
-                                    selectionType === "pr" &&
-                                      selectedPR?.id === pr.id
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
+                      {!searchPending && selectorOptions.isError && (
+                        <Button variant="ghost" className="w-full" onClick={() => {
+                          if (selectorOptions.isFetchNextPageError) void selectorOptions.fetchNextPage();
+                          else void selectorOptions.refetch();
+                        }}>
+                          Could not load results. Retry
+                        </Button>
                       )}
-                    </CommandList>
-                  </Command>
+                      {!searchPending && selectorOptions.isSuccess &&
+                        (selectorTab === "branch" ? branches.length === 0 : pullRequests.length === 0) && (
+                          <p role="status" className="p-3 text-center text-sm text-muted-foreground">No results found.</p>
+                      )}
+                      {!searchPending && selectorOptions.hasNextPage && !selectorOptions.isFetching &&
+                        !selectorOptions.isFetchNextPageError && (
+                          <Button variant="ghost" className="w-full"
+                            onClick={() => void selectorOptions.fetchNextPage({ cancelRefetch: false })}>
+                            Load more
+                          </Button>
+                      )}
+                    </TabsContent>
+                  </Tabs>
                 </PopoverContent>
               </Popover>
               {selectionType === "pr" && (
@@ -2822,12 +2761,12 @@ export default function ProjectDashboard() {
               <Alert className="mx-auto border-primary/30 bg-primary/5">
                 <Info className="h-4 w-4" />
                 <AlertTitle>
-                  {branches.length === 0 && pullRequests.length === 0
+                  {branchOptions.isSuccess && prOptions.isSuccess && branches.length === 0 && pullRequests.length === 0
                     ? "Preview will be available after the first branch analysis"
                     : "Select an analysis target"}
                 </AlertTitle>
                 <AlertDescription>
-                  {branches.length === 0 && pullRequests.length === 0
+                  {branchOptions.isSuccess && prOptions.isSuccess && branches.length === 0 && pullRequests.length === 0
                     ? "This project has not produced branch statistics yet. Run or wait for the first branch analysis; CodeCrow will then select that branch automatically and show its issue summary here."
                     : "Select a branch or pull request to view its analysis results."}
                 </AlertDescription>

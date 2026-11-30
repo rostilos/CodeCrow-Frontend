@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { workspaceService, WorkspaceMemberDTO, InviteRequest } from '@/api_service/workspace/workspaceService';
+import { workspaceService, WorkspaceMemberDTO } from '@/api_service/workspace/workspaceService';
 import { authService } from '@/api_service/auth/authService';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { Badge } from '@/components/ui/badge';
@@ -20,10 +20,10 @@ export default function WorkspaceManagement() {
   const [members, setMembers] = useState<WorkspaceMemberDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
-  const [newInvite, setNewInvite] = useState<InviteRequest>({
-    username: '',
-    role: 'MEMBER'
-  });
+  const [inviteMethod, setInviteMethod] = useState<'username' | 'email'>('username');
+  const [inviteIdentifier, setInviteIdentifier] = useState('');
+  const [inviteRole, setInviteRole] = useState('MEMBER');
+  const [isInviting, setIsInviting] = useState(false);
   const [newUser, setNewUser] = useState({
     username: '',
     email: '',
@@ -58,22 +58,43 @@ export default function WorkspaceManagement() {
   }, [currentWorkspace]);
 
   const handleInviteUser = async () => {
-    if (!currentWorkspace || !newInvite.username) return;
+    const identifier = inviteIdentifier.trim();
+    if (!currentWorkspace || !identifier || isInviting) return;
 
     try {
-      await workspaceService.inviteToWorkspace(currentWorkspace.slug, newInvite);
+      setIsInviting(true);
+      await workspaceService.inviteToWorkspace(currentWorkspace.slug, inviteMethod === 'email'
+        ? { email: identifier, role: inviteRole }
+        : { username: identifier, role: inviteRole });
       toast({
-        title: "Success",
-        description: "User invited to workspace successfully"
+        title: inviteMethod === 'email' ? "Invitation created" : "Member added",
+        description: inviteMethod === 'email' ? "Access starts once they accept the email invitation." : undefined,
       });
       setInviteDialogOpen(false);
-      setNewInvite({ username: '', role: 'MEMBER' });
+      setInviteIdentifier('');
+      setInviteRole('MEMBER');
       await loadMembers();
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error?.message || "Failed to invite user",
+        description: error?.message || "Failed to add user",
         variant: "destructive"
+      });
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+  const revokeInvite = async (member: WorkspaceMemberDTO) => {
+    if (!currentWorkspace) return;
+    try {
+      await workspaceService.revokeInvite(currentWorkspace.slug, member.id);
+      await loadMembers();
+    } catch (error: any) {
+      toast({
+        title: "Could not revoke invitation",
+        description: error?.message,
+        variant: "destructive",
       });
     }
   };
@@ -213,46 +234,62 @@ export default function WorkspaceManagement() {
                     <TabsTrigger value="register">Register New</TabsTrigger>
                   </TabsList>
                   
-                  <TabsContent value="invite" className="space-y-4 mt-4">
-                    <div>
-                      <Label htmlFor="username">Username</Label>
-                      <Input
-                        id="username"
-                        type="text"
-                        placeholder="Enter username"
-                        value={newInvite.username || ''}
-                        onChange={(e) => setNewInvite({
-                          ...newInvite,
-                          username: e.target.value || ''
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="invite-role">Role</Label>
-                      <Select
-                        value={newInvite.role}
-                        onValueChange={(role) => setNewInvite({ ...newInvite, role })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="REVIEWER">Reviewer</SelectItem>
-                          <SelectItem value="MEMBER">Member</SelectItem>
-                          <SelectItem value="ADMIN">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button onClick={handleInviteUser} disabled={!newInvite.username}>
-                        Send Invite
-                      </Button>
-                    </DialogFooter>
+                  <TabsContent value="invite" className="mt-4">
+                    <form className="space-y-4" onSubmit={(event) => {
+                      event.preventDefault();
+                      void handleInviteUser();
+                    }}>
+                      <div>
+                        <Label htmlFor="invite-method">Find by</Label>
+                        <Select value={inviteMethod} onValueChange={(method: 'username' | 'email') => {
+                          setInviteMethod(method);
+                          setInviteIdentifier('');
+                        }}>
+                          <SelectTrigger id="invite-method">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="username">Username</SelectItem>
+                            <SelectItem value="email">Email address</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="invite-identifier">
+                          {inviteMethod === 'email' ? 'Account email address' : 'Username'}
+                        </Label>
+                        <Input
+                          id="invite-identifier"
+                          type={inviteMethod === 'email' ? 'email' : 'text'}
+                          value={inviteIdentifier}
+                          onChange={(event) => setInviteIdentifier(event.target.value)}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="invite-role">Role</Label>
+                        <Select value={inviteRole} onValueChange={setInviteRole}>
+                          <SelectTrigger id="invite-role">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="REVIEWER">Reviewer</SelectItem>
+                            <SelectItem value="MEMBER">Member</SelectItem>
+                            <SelectItem value="ADMIN">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setInviteDialogOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button type="submit" disabled={!inviteIdentifier.trim() || isInviting}>
+                          {inviteMethod === 'email' ? 'Send Invitation' : 'Add Member'}
+                        </Button>
+                      </DialogFooter>
+                    </form>
                   </TabsContent>
-                  
+
                   <TabsContent value="register" className="space-y-4 mt-4">
                     <div>
                       <Label htmlFor="new-username">Username</Label>
@@ -339,7 +376,8 @@ export default function WorkspaceManagement() {
                       <h4 className="font-medium">{member.username || 'Unknown User'}</h4>
                       <p className="text-sm text-muted-foreground">{member.email || 'No email'}</p>
                       <p className="text-xs text-muted-foreground">
-                        Joined {member.joinedAt ? new Date(member.joinedAt).toLocaleDateString() : 'Unknown'}
+                        {member.status === 'PENDING' ? 'Invitation pending' :
+                          `Added ${member.joinedAt ? new Date(member.joinedAt).toLocaleDateString() : 'on an unknown date'}`}
                       </p>
                     </div>
                   </div>
@@ -347,7 +385,11 @@ export default function WorkspaceManagement() {
                     <Badge className={getRoleColor(member.role)}>
                       {member.role}
                     </Badge>
-                    {member.role !== 'OWNER' && (
+                    {member.status === 'PENDING' ? (
+                      <Button variant="ghost" size="sm" onClick={() => void revokeInvite(member)}>
+                        Revoke invitation
+                      </Button>
+                    ) : member.role !== 'OWNER' && (
                       <Button
                         variant="ghost"
                         size="sm"
