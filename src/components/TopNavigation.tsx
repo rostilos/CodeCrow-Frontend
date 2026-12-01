@@ -4,6 +4,7 @@ import {
   Brain,
   GitBranch,
   BookOpen,
+  Activity,
   Settings,
   LogOut,
   User,
@@ -37,7 +38,8 @@ import { CodeCrowLogo } from "@/components/CodeCrowLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { useState } from "react";
-import { useWorkspaceRoutes, ROUTES } from "@/hooks/useWorkspaceRoutes";
+import { useMonitoringAccess } from "@/features/workspace-monitoring/monitoringApi";
+import { useWorkspaceSlug, useWorkspaceRoutes, ROUTES } from "@/hooks/useWorkspaceRoutes";
 import { CROSS_LINKS } from "@/lib/domains";
 import { FEATURES } from "@/config/features";
 import { useSiteAdmin } from "@/hooks/useSiteAdmin";
@@ -61,6 +63,9 @@ export function TopNavigation({
   const { toast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const routes = useWorkspaceRoutes();
+  const workspaceSlug = useWorkspaceSlug();
+  const monitoringAccess = useMonitoringAccess(minimal ? "" : workspaceSlug);
+  const showMonitoring = !monitoringAccess.isError && monitoringAccess.data;
 
   const handleLogout = () => {
     authUtils.logout();
@@ -175,6 +180,16 @@ export function TopNavigation({
                     <BookOpen className="h-4 w-4" />
                     Documentation
                   </a>
+                  {showMonitoring && (
+                    <NavLink
+                      to={routes.monitoring()}
+                      className={mobileNavLinkClass}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Activity className="h-4 w-4" />
+                      Monitoring
+                    </NavLink>
+                  )}
                   <div className="border-t my-2" />
                   {FEATURES.INSTANCE_ADMIN && isSiteAdmin && (
                     <NavLink
@@ -255,6 +270,11 @@ export function TopNavigation({
               >
                 Documentation
               </a>
+              {showMonitoring && (
+                <NavLink to={routes.monitoring()} className={navLinkClass}>
+                  Monitoring
+                </NavLink>
+              )}
             </nav>
           )}
         </div>

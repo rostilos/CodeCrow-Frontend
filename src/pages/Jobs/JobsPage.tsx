@@ -99,6 +99,7 @@ const JobTypeBadge = ({ type }: { type: JobType }) => {
     ASK_COMMAND: "Ask",
     ANALYZE_COMMAND: "Analyze",
     REVIEW_COMMAND: "Review",
+    QA_DOC_COMMAND: "QA documentation",
     IGNORED_COMMENT: "Ignored Comment",
   };
 

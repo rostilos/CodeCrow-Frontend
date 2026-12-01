@@ -33,6 +33,7 @@ const ForgotPassword = lazy(() => import("./pages/Login/ForgotPassword.tsx"));
 const ResetPassword = lazy(() => import("./pages/Login/ResetPassword.tsx"));
 
 const NotFound = lazy(() => import("./pages/NotFound"));
+const MonitoringPage = lazy(() => import("./features/workspace-monitoring/MonitoringPage"));
 const DashboardLayout = lazy(() => import("./components/DashboardLayout"));
 const ProjectSetupInstructions = lazy(
   () => import("./pages/Account/Project/ProjectSetupInstructions.tsx"),
@@ -228,6 +229,7 @@ const App = () => (
                       <WorkspaceGuard>
                         <Routes>
                           <Route path="/" element={<DashboardLayout />}>
+                            <Route path="monitoring" element={<MonitoringPage />} />
                             <Route
                               path="projects"
                               element={<ProjectManagement />}
