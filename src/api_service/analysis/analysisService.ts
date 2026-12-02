@@ -53,17 +53,10 @@ export interface PullRequestsByBranchResponse {
   [branchName: string]: PullRequestDTO[];
 }
 
-export interface PullRequestDTO {
-  id: number;
-  prNumber: number;
-  commitHash: string;
-  sourceBranchName?: string;
-  targetBranchName: string;
+export interface PullRequestDTO extends PullRequestSummary {
   status?: string;
   createdAt?: string;
   updatedAt?: string;
-  title?: string;
-  description?: string;
   analysisResult?: "PASSED" | "FAILED" | "SKIPPED" | null;
   highSeverityCount?: number;
   mediumSeverityCount?: number;
@@ -74,27 +67,49 @@ export interface PullRequestDTO {
 
 export interface AnalysisHistory {
   id: string;
-  branch: string;
-  commitHash: string;
-  analysisDate: string;
-  totalIssues: number;
-  status: "completed" | "failed" | "in_progress";
+  branch: string | null;
+  sourceBranch: string | null;
+  pullRequestId: string | null;
+  commitHash: string | null;
+  prVersion: number | null;
+  analysisType: string | null;
+  triggeredAt: string;
+  completedAt: string;
+  issuesFound: number;
+  criticalIssuesFound: number;
+  status: "accepted" | "rejected" | "pending" | "error" | "partial";
 }
 
 export interface AnalysesHistoryResponse {
-  content: AnalysisHistory[];
+  analyses: AnalysisHistory[];
   totalElements: number;
   totalPages: number;
   currentPage: number;
   pageSize: number;
 }
 
+export interface AnalysisReportResponse {
+  analysis: AnalysisHistory;
+  summary: string | null;
+  issues: AnalysisIssue[];
+}
+
 export interface PullRequestsResponse {
-  content: PullRequestSummary[];
+  content: PullRequestDTO[];
   totalElements: number;
   totalPages: number;
   currentPage: number;
   pageSize: number;
+}
+
+export interface BranchOption {
+  name: string;
+  analysisResult: PullRequestDTO["analysisResult"];
+}
+
+interface BranchOptionsResponse {
+  content: BranchOption[];
+  hasNext: boolean;
 }
 
 export interface ProjectSummaryResponse {
@@ -170,6 +185,9 @@ export interface AnalysisIssuesResponse {
   summary: AnalysisIssueSummary;
   maxVersion?: number;
   currentVersion?: number;
+  availableVersions?: number[];
+  partialVersions?: number[];
+  analysisStatus?: "ACCEPTED" | "REJECTED" | "PENDING" | "ERROR" | "PARTIAL";
   analysisSummary?: string; // The comment/summary from the analysis
   commitHash?: string; // The commit hash for this specific analysis version
 }
@@ -218,6 +236,7 @@ export interface AnalysisIssue {
   // Issue scope and range
   issueScope?: "LINE" | "BLOCK" | "FUNCTION" | "FILE" | null;
   endLineNumber?: number | null;
+  anchorSide?: "HEAD" | "BASE";
   // Origin issue – the CodeAnalysisIssue this branch issue was cloned from
   originIssueId?: number | null;
 }
@@ -303,6 +322,7 @@ export interface SourceAvailabilityResponse {
 }
 
 export interface QaDocDocumentResponse {
+  revision?: string;
   available: boolean;
   prNumber: number;
   taskId?: string | null;
@@ -320,7 +340,29 @@ export interface QaDocDocumentResponse {
   generatedAt?: string | null;
 }
 
+export interface QaDocProgress {
+  revision: string;
+  environments: Record<string, number[]>;
+}
+
+export interface QaDocProgressUpdate {
+  revision: string;
+  environment: string;
+  action: "check" | "add" | "delete";
+  testCase?: number;
+  checked?: boolean;
+}
+
 class AnalysisService extends ApiService {
+  async getQaDocProgress(workspace: string, project: string, pr: number): Promise<QaDocProgress> {
+    return this.request(`/${workspace}/project/${project}/pull-requests/${pr}/qa-doc/progress`, {}, true);
+  }
+
+  async updateQaDocProgress(workspace: string, project: string, pr: number, update: QaDocProgressUpdate): Promise<QaDocProgress> {
+    return this.request(`/${workspace}/project/${project}/pull-requests/${pr}/qa-doc/progress`,
+      { method: "PATCH", body: JSON.stringify(update) }, true);
+  }
+
   async updateIssueStatus(
     workspaceSlug: string,
     namespace: string,
@@ -383,6 +425,8 @@ class AnalysisService extends ApiService {
     page: number = 1,
     pageSize: number = 20,
     branch?: string,
+    status?: "ACCEPTED" | "REJECTED" | "PENDING" | "ERROR" | "PARTIAL",
+    prNumber?: number,
   ): Promise<AnalysesHistoryResponse> {
     const params = new URLSearchParams({
       page: page.toString(),
@@ -392,9 +436,23 @@ class AnalysisService extends ApiService {
     if (branch) {
       params.append("branch", branch);
     }
+    if (status) params.append("status", status);
+    if (prNumber !== undefined) params.append("prNumber", String(prNumber));
 
     return this.request<AnalysesHistoryResponse>(
-      `/${workspaceSlug}/project/${namespace}/analysis/history?${params.toString()}`,
+      `/${workspaceSlug}/projects/${namespace}/analysis/history?${params.toString()}`,
+      {},
+      true,
+    );
+  }
+
+  async getAnalysisReport(
+    workspaceSlug: string,
+    namespace: string,
+    analysisId: string,
+  ): Promise<AnalysisReportResponse> {
+    return this.request<AnalysisReportResponse>(
+      `/${workspaceSlug}/projects/${namespace}/analysis/history/${analysisId}`,
       {},
       true,
     );
@@ -405,15 +463,31 @@ class AnalysisService extends ApiService {
     namespace: string,
     page: number = 1,
     pageSize: number = 20,
+    options: { search?: string; prId?: string; prNumber?: string; signal?: AbortSignal } = {},
   ): Promise<PullRequestsResponse> {
-    const params = new URLSearchParams({
-      page: page.toString(),
-      pageSize: pageSize.toString(),
-    });
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (options.search) params.set("search", options.search);
+    if (options.prId) params.set("prId", options.prId);
+    if (options.prNumber) params.set("prNumber", options.prNumber);
 
     return this.request<PullRequestsResponse>(
-      `/${workspaceSlug}/project/${namespace}/pull-requests?${params.toString()}`,
-      {},
+      `/${workspaceSlug}/project/${namespace}/pull-requests?${params}`,
+      { signal: options.signal },
+      true,
+    );
+  }
+
+  async getBranchOptions(
+    workspaceSlug: string,
+    namespace: string,
+    page: number,
+    search: string,
+    signal: AbortSignal,
+  ): Promise<BranchOptionsResponse> {
+    const params = new URLSearchParams({ page: String(page), search });
+    return this.request(
+      `/${workspaceSlug}/project/${namespace}/pull-requests/branch-options?${params}`,
+      { signal },
       true,
     );
   }

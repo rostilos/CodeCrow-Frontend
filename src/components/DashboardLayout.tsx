@@ -1,3 +1,4 @@
+import { CloudSubscriptionNotice } from "@/components/CloudSubscriptionNotice";
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import {
@@ -176,11 +177,12 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col w-full bg-background dashboard-theme">
+    <div className="min-h-screen flex flex-col w-full bg-background">
       <TopNavigation showSearch onSearchClick={() => setSearchOpen(true)} />
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
+        {FEATURES.BILLING && <CloudSubscriptionNotice />}
         <Outlet />
       </main>
 

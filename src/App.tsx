@@ -33,6 +33,7 @@ const ForgotPassword = lazy(() => import("./pages/Login/ForgotPassword.tsx"));
 const ResetPassword = lazy(() => import("./pages/Login/ResetPassword.tsx"));
 
 const NotFound = lazy(() => import("./pages/NotFound"));
+const MonitoringPage = lazy(() => import("./features/workspace-monitoring/MonitoringPage"));
 const DashboardLayout = lazy(() => import("./components/DashboardLayout"));
 const ProjectSetupInstructions = lazy(
   () => import("./pages/Account/Project/ProjectSetupInstructions.tsx"),
@@ -98,6 +99,7 @@ const ImportProjectPage = lazy(
 const BillingSettings = lazy(
   () => import("./pages/Account/Billing/BillingSettings.tsx"),
 );
+const WorkspaceInvite = lazy(() => import("./pages/WorkspaceInvite"));
 const WorkspaceSelection = lazy(() => import("./pages/WorkspaceSelection.tsx"));
 const ProjectDashboard = lazy(() => import("./pages/ProjectDashboard.tsx"));
 const IssueDetails = lazy(
@@ -127,6 +129,7 @@ const QualityGatesPage = lazy(
   () => import("./pages/QualityGates/QualityGatesPage.tsx"),
 );
 const PublicSharePreview = lazy(() => import("./pages/PublicSharePreview.tsx"));
+const IdeAuthorize = lazy(() => import("./pages/IdeAuthorize"));
 
 // Admin pages (Site Administration — community/self-hosted only)
 const AdminSettingsPage = lazy(
@@ -160,6 +163,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/ide/authorize" element={<ProtectedRoute><IdeAuthorize /></ProtectedRoute>} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
@@ -202,6 +206,10 @@ const App = () => (
               )}
 
               <Route
+                path="/workspace/invite/:workspaceSlug"
+                element={<ProtectedRoute><WorkspaceInvite /></ProtectedRoute>}
+              />
+              <Route
                 path="/workspace"
                 element={
                   <ProtectedRoute>
@@ -221,6 +229,7 @@ const App = () => (
                       <WorkspaceGuard>
                         <Routes>
                           <Route path="/" element={<DashboardLayout />}>
+                            <Route path="monitoring" element={<MonitoringPage />} />
                             <Route
                               path="projects"
                               element={<ProjectManagement />}
@@ -323,7 +332,7 @@ const App = () => (
                             {/* Billing route only available when feature is enabled */}
                             {FEATURES.BILLING && (
                               <Route
-                                path="billing"
+                                path="billing/*"
                                 element={<BillingSettings />}
                               />
                             )}

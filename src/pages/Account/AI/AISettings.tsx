@@ -1,3 +1,6 @@
+import { OpenRouterProviderSelector } from "@/components/OpenRouterProviderSelector";
+import { FEATURES } from "@/config/features";
+import { CloudModelSettings } from "@/components/CloudModelSettings";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -80,6 +83,7 @@ const normalizeCustomParameters = (
   provider: AIProviderKey,
   value?: string | null,
 ) => {
+  if (provider === "OPENROUTER") return value || "";
   if (!providerSupportsCustomParameters(provider)) {
     return undefined;
   }
@@ -487,13 +491,13 @@ export default function AISettings() {
                     <DialogTrigger asChild>
                       <Button className="flex items-center space-x-2">
                         <Plus className="h-4 w-4" />
-                        <span>Add AI Connection</span>
+                        <span>{FEATURES.BILLING ? "Add your own API key" : "Add AI Connection"}</span>
                       </Button>
                     </DialogTrigger>
                   )}
                   <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                      <DialogTitle>Create AI Connection</DialogTitle>
+                      <DialogTitle>{FEATURES.BILLING ? "Connect your own API key" : "Create AI Connection"}</DialogTitle>
                       <DialogDescription>
                         Add a new AI provider connection to your workspace
                       </DialogDescription>
@@ -581,10 +585,7 @@ export default function AISettings() {
                             setNewConnection({
                               ...newConnection,
                               providerKey: provider,
-                              customParameters:
-                                provider === "OPENAI_COMPATIBLE"
-                                  ? newConnection.customParameters
-                                  : "",
+                              customParameters: "",
                             });
                           }}
                         >
@@ -671,6 +672,7 @@ export default function AISettings() {
                             setNewConnection({
                               ...newConnection,
                               aiModel: value,
+                              customParameters: newConnection.providerKey === "OPENROUTER" ? "" : newConnection.customParameters,
                             })
                           }
                           provider={newConnection.providerKey}
@@ -680,6 +682,13 @@ export default function AISettings() {
                           apiKey={newConnection.apiKey}
                         />
                       </div>
+                        {newConnection.providerKey === "OPENROUTER" && (
+                          <OpenRouterProviderSelector
+                            model={newConnection.aiModel}
+                            value={newConnection.customParameters}
+                            onChange={(customParameters) => setNewConnection({ ...newConnection, customParameters })}
+                          />
+                        )}
                       <div>
                         <Label htmlFor="apiKey">
                           {getCredentialLabel(newConnection.providerKey)}
@@ -753,10 +762,7 @@ export default function AISettings() {
                               setEditingConnection({
                                 ...editingConnection,
                                 providerKey: provider,
-                                customParameters:
-                                  provider === "OPENAI_COMPATIBLE"
-                                    ? editingConnection.customParameters
-                                    : "",
+                                customParameters: "",
                               });
                             }}
                           >
@@ -847,6 +853,7 @@ export default function AISettings() {
                               setEditingConnection({
                                 ...editingConnection,
                                 aiModel: value,
+                              customParameters: editingConnection.providerKey === "OPENROUTER" ? "" : editingConnection.customParameters,
                               })
                             }
                             provider={editingConnection.providerKey}
@@ -856,6 +863,13 @@ export default function AISettings() {
                             apiKey={editingConnection.apiKey}
                           />
                         </div>
+                        {editingConnection.providerKey === "OPENROUTER" && (
+                          <OpenRouterProviderSelector
+                            model={editingConnection.aiModel}
+                            value={editingConnection.customParameters}
+                            onChange={(customParameters) => setEditingConnection({ ...editingConnection, customParameters })}
+                          />
+                        )}
                         <div>
                           <Label htmlFor="edit-apiKey">
                             {getCredentialLabel(editingConnection.providerKey)}{" "}
@@ -902,6 +916,8 @@ export default function AISettings() {
         </div>
 
         <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
+          {FEATURES.BILLING && currentWorkspace && <CloudModelSettings key={currentWorkspace.slug} slug={currentWorkspace.slug} />}
+          {FEATURES.BILLING && <div><h2 className="text-xl font-semibold">Your API-key connections</h2><p className="mt-1 text-muted-foreground">Bring your own key on any plan. Platform models are selected above and do not appear in this list.</p></div>}
           <div className="space-y-6">
             <div className="space-y-6">
               {connections.length > 0 && (
@@ -932,19 +948,18 @@ export default function AISettings() {
                   <CardContent className="p-12 text-center">
                     <Brain className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
                     <h3 className="text-xl font-semibold mb-2">
-                      No AI Connections
+                      {FEATURES.BILLING ? "No API-key connections" : "No AI Connections"}
                     </h3>
                     <p className="text-muted-foreground mb-6">
-                      Get started by creating your first AI connection to enable
-                      code analysis and review features.
+                      {FEATURES.BILLING ? "Using platform models? You do not need an API key. Add a connection here only if you want to use your own provider account." : "Get started by creating your first AI connection to enable code analysis and review features."}
                     </p>
                     {canManageWorkspace() && (
                       <Button
                         onClick={() => setShowCreateDialog(true)}
-                        className="flex items-center space-x-2"
+                        className="mx-auto flex items-center space-x-2"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Create AI Connection</span>
+                        <span>{FEATURES.BILLING ? "Add your own API key" : "Create AI Connection"}</span>
                       </Button>
                     )}
                   </CardContent>
@@ -972,7 +987,7 @@ export default function AISettings() {
                         animationDelay: `${index * 50}ms`,
                       }}
                     >
-                      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/60 via-primary to-primary/60 opacity-80 group-hover:opacity-100 bg-[length:200%_auto] transition-all duration-500 group-hover:animate-pulse" />
+                      <div className="pointer-events-none absolute top-0 left-0 z-20 w-full h-1 bg-gradient-to-r from-primary/60 via-primary to-primary/60 opacity-80 group-hover:opacity-100 bg-[length:200%_auto] transition-all duration-500 group-hover:animate-pulse" />
 
                       <CardHeader className="pb-3 pt-5 px-5 relative z-10">
                         <CardTitle className="mb-2 flex items-center justify-between">
@@ -997,8 +1012,8 @@ export default function AISettings() {
                           </div>
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="pt-0 pb-5 px-5 flex-1 flex flex-col gap-4 relative z-10">
-                        <div className="space-y-2 mt-2 px-3 py-2 rounded-lg bg-background/50 border border-border/60 group-hover:border-primary/20 transition-colors">
+                      <CardContent className="pt-3 pb-5 px-5 flex-1 flex flex-col gap-4 relative z-10">
+                        <div className="space-y-2 px-3 py-2 rounded-lg bg-background/50 border border-border/60 group-hover:border-primary/20 transition-colors">
                           {connection.name && (
                             <div className="flex items-center justify-between text-xs">
                               <span className="text-muted-foreground font-medium">

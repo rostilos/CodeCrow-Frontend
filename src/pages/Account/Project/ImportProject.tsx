@@ -1,3 +1,4 @@
+import { OpenRouterProviderSelector } from "@/components/OpenRouterProviderSelector";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -342,6 +343,7 @@ export default function ImportProject() {
         externalWorkspaceSlug: null,
         repoCount: 1,
         tokenExpiresAt: null,
+        installationRequestPending: false,
         createdAt: "",
         updatedAt: "",
       });
@@ -393,6 +395,8 @@ export default function ImportProject() {
             externalWorkspaceId: conn.organizationId || null,
             externalWorkspaceSlug: conn.organizationId || null,
             repoCount: conn.repoCount || 0,
+            installationRequestPending: false,
+            tokenExpiresAt: null,
             createdAt: "",
             updatedAt: "",
           });
@@ -413,6 +417,8 @@ export default function ImportProject() {
             externalWorkspaceId: conn.groupId || null,
             externalWorkspaceSlug: conn.groupId || null,
             repoCount: conn.repoCount || 0,
+            installationRequestPending: false,
+            tokenExpiresAt: null,
             createdAt: "",
             updatedAt: "",
           });
@@ -431,6 +437,8 @@ export default function ImportProject() {
             externalWorkspaceId: conn.workspaceId || null,
             externalWorkspaceSlug: conn.workspaceId || null,
             repoCount: conn.repoCount || 0,
+            installationRequestPending: false,
+            tokenExpiresAt: null,
             createdAt: "",
             updatedAt: "",
           });
@@ -1727,6 +1735,7 @@ export default function ImportProject() {
                               setNewAiConnection((prev) => ({
                                 ...prev,
                                 providerKey: value as AIProviderKey,
+                                customParameters: "",
                               }))
                             }
                           >
@@ -1789,6 +1798,7 @@ export default function ImportProject() {
                               setNewAiConnection((prev) => ({
                                 ...prev,
                                 aiModel: e.target.value,
+                                customParameters: "",
                               }))
                             }
                             placeholder={
@@ -1807,6 +1817,13 @@ export default function ImportProject() {
                             }
                           />
                         </div>
+                        {newAiConnection.providerKey === "OPENROUTER" && (
+                          <OpenRouterProviderSelector
+                            model={newAiConnection.aiModel}
+                            value={newAiConnection.customParameters}
+                            onChange={(customParameters) => setNewAiConnection((prev) => ({ ...prev, customParameters }))}
+                          />
+                        )}
 
                         <div className="space-y-2">
                           <Label htmlFor="ai-api-key">
@@ -1937,8 +1954,9 @@ export default function ImportProject() {
                   <Info className="h-4 w-4" />
                   <AlertDescription>
                     <strong>Important:</strong> The main branch is used as the
-                    baseline for RAG code indexing, multi-branch context
-                    retrieval for PRs, and is always included in analysis
+                    baseline for RAG code indexing and PR context. Eligible
+                    target branches are indexed on demand and the main branch
+                    is always included in analysis
                     patterns. It cannot be removed from branch filters.
                   </AlertDescription>
                 </Alert>

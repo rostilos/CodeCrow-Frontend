@@ -21,6 +21,13 @@ window.addEventListener("vite:preloadError", (event) => {
   window.location.reload();
 });
 
+// Keep email invitation credentials out of URL telemetry and login redirects.
+const { pathname, search, hash } = window.location;
+if (pathname.startsWith("/workspace/invite/") && hash) {
+  sessionStorage.setItem(`codecrow:workspace-invite:${pathname}`, hash.slice(1));
+  window.history.replaceState(window.history.state, "", pathname + search);
+}
+
 // Public-share URLs contain a bearer credential in the fragment. Keep that
 // route entirely outside browser telemetry so the credential cannot be
 // captured as a page URL or error attribute.

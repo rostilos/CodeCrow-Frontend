@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDebounce } from "@/hooks/use-debounce";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useParams,
   useNavigate,
@@ -41,7 +44,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -53,7 +55,6 @@ import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -65,6 +66,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { authUtils } from "@/lib/auth";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import {
   projectService,
@@ -75,15 +77,13 @@ import { useToast } from "@/hooks/use-toast";
 import DetailedProjectStats, {
   DetailedProjectStatsData,
 } from "@/components/DetailedProjectStats";
-import {
-  analysisService,
-  PullRequestsByBranchResponse,
-} from "@/api_service/analysis/analysisService";
+import { analysisService } from "@/api_service/analysis/analysisService";
 import { usePermissions } from "@/hooks/usePermissions";
-import BranchPRHierarchy from "@/components/BranchPRHierarchy";
+import { ReviewChecksPanel } from "@/components/ReviewChecksPanel";
 import IssuesByFileDisplay from "@/components/IssuesByFileDisplay";
 import IssueFilterPanel, { IssueFilters } from "@/components/IssueFilterPanel";
 import JobsList from "@/components/JobsList";
+import PartialAnalysesSection from "@/components/PartialAnalysesSection";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
 import {
   AnalysisResultBadge,
@@ -92,9 +92,10 @@ import {
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { QaDocPanel, type QaDocTab } from "@/components/QaDocPanel";
 import { GitGraphViewer } from "@/components/GitGraph/GitGraphViewer";
-import { VectorStorageExplorer } from "@/components/VectorStorage/VectorStorageExplorer";
+import { RepositoryIndexExplorer } from "@/components/RepositoryIndex/RepositoryIndexExplorer";
 import type {
   AnalysisIssue,
+  BranchOption,
   PullRequestSummary,
   PullRequestDTO,
   AnalysisIssueSummary,
@@ -161,10 +162,12 @@ const DASHBOARD_SUB_TABS = [
   "preview",
   "issues",
   "activity",
+  "partial",
   "qa-doc",
+  "checks",
   "graph",
   "source",
-  "vector",
+  "repository-index",
 ] as const;
 
 type DashboardSubTab = (typeof DASHBOARD_SUB_TABS)[number];
@@ -174,6 +177,13 @@ function isDashboardSubTab(value: string | null): value is DashboardSubTab {
 }
 
 export default function ProjectDashboard() {
+  const { workspaceSlug, namespace } = useParams();
+  const { currentWorkspace } = useWorkspace();
+  if (workspaceSlug !== currentWorkspace?.slug) return null;
+  return <ProjectDashboardContent key={`${workspaceSlug}/${namespace}`} />;
+}
+
+function ProjectDashboardContent() {
   const { namespace } = useParams();
   const navigate = useNavigate();
   const routes = useWorkspaceRoutes();
@@ -185,7 +195,6 @@ export default function ProjectDashboard() {
     useState<DetailedProjectStatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(true);
-  const [pullRequests, setPullRequests] = useState<PullRequestSummary[]>([]);
   const [analysisIssues, setAnalysisIssues] = useState<AnalysisIssue[]>([]);
   const [issueSummary, setIssueSummary] = useState<AnalysisIssueSummary | null>(
     null,
@@ -194,13 +203,17 @@ export default function ProjectDashboard() {
     PullRequestSummary | PullRequestDTO | null
   >(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const analysisRequest = useRef(0);
   const [maxVersion, setMaxVersion] = useState<number>(1);
+  const [availableVersions, setAvailableVersions] = useState<number[]>([]);
+  const [partialVersions, setPartialVersions] = useState<number[]>([]);
+  const [analysisStatus, setAnalysisStatus] = useState<string | null>(null);
+  const isPartialAnalysis = analysisStatus === "PARTIAL";
   const [selectedVersion, setSelectedVersion] = useState<number>(1);
   const [versionCommitHash, setVersionCommitHash] = useState<string | null>(
     null,
   );
-  const [prSelectOpen, setPrSelectOpen] = useState(false);
-  const [prSearchQuery, setPrSearchQuery] = useState("");
   const [filters, setFilters] = useState<IssueFilters>({
     severity: "ALL",
     status: "open",
@@ -211,28 +224,23 @@ export default function ProjectDashboard() {
     dateTo: undefined,
   });
   const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
+  const [selectedBranchOption, setSelectedBranchOption] = useState<BranchOption | null>(null);
   const [branchIssues, setBranchIssues] = useState<AnalysisIssue[]>([]);
   const [branchLoading, setBranchLoading] = useState(false);
   const [branchIssuesPage, setBranchIssuesPage] = useState(1);
   const [branchIssuesTotalCount, setBranchIssuesTotalCount] = useState(0);
   const [branchIssuesPageSize] = useState(50);
   const branchIssuesLoaded = useRef(false);
-  const { canManageWorkspace } = usePermissions();
-  const [branches, setBranches] = useState<string[]>([]);
-  const [prsByBranch, setPrsByBranch] = useState<PullRequestsByBranchResponse>(
-    {},
-  );
-  const [defaultBranchName, setDefaultBranchName] = useState<string | null>(
-    null,
-  );
+  const { canManageWorkspace, canReview } = usePermissions();
   const [selectOpen, setSelectOpen] = useState(false);
+  const [selectorTab, setSelectorTab] = useState<"branch" | "pr">("branch");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectionType, setSelectionType] = useState<"branch" | "pr">("branch");
+  const [selectionType, setSelectionType] = useState<"branch" | "pr">(() => searchParams.has("prId") || searchParams.has("prNumber") ? "pr" : "branch");
   const [branchStats, setBranchStats] =
     useState<DetailedProjectStatsData | null>(null);
   const [selectedIssues, setSelectedIssues] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
-  const [prTab, setPrTab] = useState<DashboardSubTab>("preview");
+  const [prTab, setPrTab] = useState<DashboardSubTab>(() => searchParams.get("reviewCheckId") || searchParams.get("subTab") === "checks" ? "checks" : "preview");
   const [branchTab, setBranchTab] = useState<DashboardSubTab>("preview");
   const [analysisSummary, setAnalysisSummary] = useState<string | null>(null);
   const [jobsRefreshKey, setJobsRefreshKey] = useState(0);
@@ -241,6 +249,40 @@ export default function ProjectDashboard() {
   const [qaDoc, setQaDoc] = useState<QaDocDocumentResponse | null>(null);
   const [qaDocLoading, setQaDocLoading] = useState(false);
   const [qaDocError, setQaDocError] = useState<string | null>(null);
+
+  const workspaceSlug = currentWorkspace?.slug;
+  const queryClient = useQueryClient();
+  const selectorKey = ["project-selector", authUtils.getUser()?.id, workspaceSlug, namespace];
+  const defaultBranchName = project?.defaultBranchStats?.branchName;
+  const delayedSearch = useDebounce(searchQuery.trim(), 300);
+  const debouncedSearch = searchQuery.trim() ? delayedSearch : "";
+  const branchSearch = selectOpen && selectorTab === "branch" ? debouncedSearch : "";
+  const prSearch = selectOpen && selectorTab === "pr" ? debouncedSearch : "";
+  const branchOptions = useInfiniteQuery({
+    queryKey: [...selectorKey, "branch", branchSearch],
+    enabled: Boolean(workspaceSlug && namespace),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      analysisService.getBranchOptions(workspaceSlug!, namespace!, pageParam, branchSearch, signal),
+    getNextPageParam: (lastPage, _, lastPageParam) => lastPage.hasNext ? lastPageParam + 1 : undefined,
+    staleTime: 30_000,
+  });
+  const prOptions = useInfiniteQuery({
+    queryKey: [...selectorKey, "pr", prSearch],
+    enabled: Boolean(workspaceSlug && namespace),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      analysisService.getPullRequests(workspaceSlug!, namespace!, pageParam, 50, { search: prSearch, signal }),
+    getNextPageParam: (lastPage) =>
+      lastPage.currentPage < lastPage.totalPages ? lastPage.currentPage + 1 : undefined,
+    staleTime: 30_000,
+  });
+  const branches = branchOptions.data?.pages.flatMap((page) => page.content) ?? [];
+  const pullRequests = prOptions.data?.pages.flatMap((page) => page.content) ?? [];
+  const selectorOptions = selectorTab === "branch" ? branchOptions : prOptions;
+  const searchPending = searchQuery.trim() !== debouncedSearch;
+  const selectedBranchStatus = (branches.find((branch) => branch.name === selectedBranch) ??
+    (selectedBranchOption?.name === selectedBranch ? selectedBranchOption : null))?.analysisResult;
 
   const loadQaDocForPR = useCallback(
     async (prNumber: number) => {
@@ -268,8 +310,6 @@ export default function ProjectDashboard() {
 
   useEffect(() => {
     loadProject();
-    loadProjectAnalysis();
-    loadBranches();
 
     // Load source availability for conditional Source Code tab
     if (currentWorkspace && namespace) {
@@ -300,18 +340,18 @@ export default function ProjectDashboard() {
       newFilters.severity = severityParam.toUpperCase();
     }
 
-    const statusParam = searchParams.get("status");
-    if (
-      statusParam &&
-      ["open", "resolved", "ALL"].includes(statusParam.toLowerCase())
-    ) {
-      newFilters.status = statusParam.toLowerCase();
+    const statusParam = searchParams.get("status")?.toLowerCase();
+    if (statusParam === "all") {
+      newFilters.status = "ALL";
+    } else if (statusParam === "open" || statusParam === "resolved") {
+      newFilters.status = statusParam;
     }
 
     const categoryParam = searchParams.get("category");
     if (categoryParam) {
       newFilters.category = categoryParam.toUpperCase();
     }
+    const reviewCheckId = searchParams.get("reviewCheckId");
 
     const fileParam = searchParams.get("filePath");
     if (fileParam) {
@@ -333,9 +373,11 @@ export default function ProjectDashboard() {
     // Check if returnTab is set (coming back from issue detail page) or subTab (persisted tab)
     const returnTab =
       searchParams.get("returnTab") || searchParams.get("subTab");
-    if (isDashboardSubTab(returnTab)) {
-      setBranchTab(returnTab);
-      setPrTab(returnTab);
+    if (reviewCheckId) {
+      setPrTab("checks");
+    } else if (isDashboardSubTab(returnTab)) {
+      setBranchTab(returnTab === "checks" ? "preview" : returnTab);
+      setPrTab(returnTab === "partial" ? "preview" : returnTab);
       // Clean up one-time returnTab param, persist as subTab for browser back
       if (searchParams.has("returnTab")) {
         const cleanParams = new URLSearchParams(searchParams);
@@ -364,6 +406,48 @@ export default function ProjectDashboard() {
       loadBranchData(urlBranch);
     }
   }, [namespace, currentWorkspace]);
+
+  const urlPrId = searchParams.get("prId");
+  const urlPrNumber = searchParams.get("prNumber");
+  const urlVersion = searchParams.get("version");
+
+  const prLookupKey = [...selectorKey, "selected-pr", urlPrId, urlPrNumber];
+  const linkedPR = useQuery({
+    queryKey: prLookupKey,
+    enabled: Boolean(workspaceSlug && namespace && (urlPrId || urlPrNumber)),
+    queryFn: async ({ signal }) => {
+      const result = await analysisService.getPullRequests(workspaceSlug!, namespace!, 1, 1, {
+        prId: urlPrId || undefined,
+        prNumber: urlPrId ? undefined : urlPrNumber || undefined,
+        signal,
+      });
+      return result.content[0] ?? null;
+    },
+    staleTime: Infinity,
+  });
+
+  useEffect(() => {
+    if (!urlPrId && !urlPrNumber) return;
+    setSelectionType("pr");
+    setSelectedPR(linkedPR.data ?? null);
+    if (linkedPR.data) {
+      loadAnalysisIssuesForPR(linkedPR.data, urlVersion ? parseInt(urlVersion) : undefined);
+    } else {
+      analysisRequest.current++;
+      setAnalysisLoading(false);
+    }
+  }, [urlPrId, urlPrNumber, urlVersion, linkedPR.data, workspaceSlug, namespace]);
+
+  const firstBranch = !branchSearch ? branchOptions.data?.pages[0]?.content[0]?.name : undefined;
+  useEffect(() => {
+    if (!firstBranch || urlPrId || urlPrNumber || searchParams.get("branch")) return;
+    setSelectedBranch(firstBranch);
+    setSelectionType("branch");
+    loadBranchData(firstBranch);
+    const params = new URLSearchParams(searchParams);
+    params.set("branch", firstBranch);
+    setSearchParams(params, { replace: true });
+  }, [firstBranch, urlPrId, urlPrNumber, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (selectionType === "pr" && selectedPR && prTab === "qa-doc") {
@@ -398,6 +482,7 @@ export default function ProjectDashboard() {
     const urlSubTab = searchParams.get("subTab") || "preview";
     if (currentSubTab !== urlSubTab) {
       const newParams = new URLSearchParams(searchParams);
+      if (currentSubTab !== "checks") newParams.delete("reviewCheckId");
       if (currentSubTab !== "preview") {
         newParams.set("subTab", currentSubTab);
       } else {
@@ -463,54 +548,6 @@ export default function ProjectDashboard() {
     }
   };
 
-  const loadBranches = async () => {
-    if (!currentWorkspace || !namespace) return;
-
-    try {
-      const projectData = await projectService.getProjectByNamespace(
-        currentWorkspace.slug,
-        namespace,
-      );
-      const defaultBranch = projectData.defaultBranchStats?.branchName || null;
-      setDefaultBranchName(defaultBranch);
-
-      const data = await analysisService.getPullRequestsByBranch(
-        currentWorkspace.slug,
-        namespace,
-      );
-      const branchList = Object.keys(data);
-      setBranches(branchList);
-      setPrsByBranch(data);
-
-      // Auto-select default branch or first branch if no selection
-      const urlPrId = searchParams.get("prId");
-      const urlPrNumber = searchParams.get("prNumber");
-      const urlBranch = searchParams.get("branch");
-
-      if (!urlPrId && !urlPrNumber && !urlBranch && branchList.length > 0) {
-        const branchToSelect =
-          defaultBranch && branchList.includes(defaultBranch)
-            ? defaultBranch
-            : branchList[0];
-        setSelectedBranch(branchToSelect);
-        setSelectionType("branch");
-        loadBranchData(branchToSelect);
-
-        // Update URL
-        const newParams = new URLSearchParams(searchParams);
-        newParams.set("branch", branchToSelect);
-        setSearchParams(newParams, { replace: true });
-      }
-    } catch (error: any) {
-      console.error("Failed to load branches:", error);
-      toast({
-        title: "Error loading branches",
-        description: error.message || "Could not load branches",
-        variant: "destructive",
-      });
-    }
-  };
-
   const loadBranchData = async (branchName: string) => {
     if (!currentWorkspace || !namespace) return;
 
@@ -551,55 +588,23 @@ export default function ProjectDashboard() {
     }
   };
 
-  const loadProjectAnalysis = async () => {
-    if (!namespace || !currentWorkspace) return;
-
-    try {
-      setAnalysisLoading(true);
-      const pullRequestsResponse = await analysisService.getPullRequests(
-        currentWorkspace.slug,
-        namespace,
-      );
-      // Sort by PR number in descending order (highest first)
-      const sortedPullRequests = (pullRequestsResponse.content || []).sort(
-        (a, b) => b.prNumber - a.prNumber,
-      );
-      setPullRequests(sortedPullRequests);
-
-      // Check if there's a PR ID in the URL params
-      const urlPrId = searchParams.get("prId");
-      const urlPrNumber = searchParams.get("prNumber");
-      const urlVersion = searchParams.get("version");
-      let prToSelect: PullRequestSummary | null = null;
-
-      if ((urlPrId || urlPrNumber) && sortedPullRequests.length > 0) {
-        const foundPR = sortedPullRequests.find((p) =>
-          urlPrId
-            ? String(p.id) === urlPrId
-            : String(p.prNumber) === urlPrNumber,
-        );
-        if (foundPR) {
-          prToSelect = foundPR;
-          setSelectionType("pr");
-          setSelectedPR(foundPR);
-          const versionToLoad = urlVersion ? parseInt(urlVersion) : undefined;
-          await loadAnalysisIssuesForPR(foundPR, versionToLoad);
-        }
-      }
-    } catch (error: any) {
-      console.error("Failed to load project analysis:", error);
-    } finally {
-      setAnalysisLoading(false);
-    }
-  };
-
   const loadAnalysisIssuesForPR = async (
     pr: PullRequestSummary | PullRequestDTO,
     version?: number,
   ) => {
     if (!currentWorkspace || !namespace) return;
 
-    // Clear selections when loading new PR
+    const request = ++analysisRequest.current;
+    setAnalysisLoading(true);
+    setAnalysisError(null);
+    setSelectedVersion(version ?? 0);
+    setAnalysisIssues([]);
+    setIssueSummary(null);
+    setAnalysisStatus(null);
+    setAnalysisSummary(null);
+    setVersionCommitHash(null);
+    setAvailableVersions([]);
+    setPartialVersions([]);
     setSelectedIssues(new Set());
 
     try {
@@ -609,23 +614,34 @@ export default function ProjectDashboard() {
         String(pr.prNumber),
         version,
       );
+      if (request !== analysisRequest.current) return;
       setAnalysisIssues(response.issues);
       setIssueSummary(response.summary);
-      setMaxVersion(response.maxVersion || 1);
+      setMaxVersion(response.maxVersion ?? 0);
+      setAvailableVersions(response.availableVersions ?? []);
+      setPartialVersions(response.partialVersions ?? []);
+      setAnalysisStatus(response.analysisStatus ?? null);
       setAnalysisSummary(response.analysisSummary || null);
       setVersionCommitHash(response.commitHash || null);
 
       // Set version to what was actually loaded (version param or latest)
       const loadedVersion =
-        version !== undefined ? version : response.maxVersion || 1;
+        response.currentVersion ?? response.maxVersion ?? 0;
       setSelectedVersion(loadedVersion);
     } catch (error: any) {
+      if (request !== analysisRequest.current) return;
       console.error("Failed to load analysis issues:", error);
+      setAnalysisError(error.message || "Could not load this PR analysis.");
       setAnalysisIssues([]);
       setIssueSummary(null);
       setMaxVersion(1);
+      setAvailableVersions([]);
+      setPartialVersions([]);
+      setAnalysisStatus(null);
       setAnalysisSummary(null);
       setVersionCommitHash(null);
+    } finally {
+      if (request === analysisRequest.current) setAnalysisLoading(false);
     }
   };
 
@@ -685,15 +701,6 @@ export default function ProjectDashboard() {
     }
   };
 
-  const loadPRAnalysis = async (pr: PullRequestSummary | PullRequestDTO) => {
-    setAnalysisLoading(true);
-    try {
-      await loadAnalysisIssuesForPR(pr);
-    } finally {
-      setAnalysisLoading(false);
-    }
-  };
-
   // Comprehensive refresh handler that reloads all data
   const handleRefreshAll = async () => {
     if (!namespace || !currentWorkspace) return;
@@ -702,8 +709,8 @@ export default function ProjectDashboard() {
     try {
       // Run independent loads in parallel for better performance
       const refreshPromises: Promise<any>[] = [
-        loadProjectAnalysis(),
-        loadBranches(),
+        queryClient.invalidateQueries({ queryKey: selectorKey, predicate: (query) =>
+          query.queryKey[selectorKey.length] !== "selected-pr" }),
         loadDetailedStats(),
       ];
 
@@ -749,6 +756,7 @@ export default function ProjectDashboard() {
 
   const handlePRChange = async (pr: PullRequestSummary | PullRequestDTO) => {
     setSelectedPR(pr);
+    setSearchQuery("");
     setSelectOpen(false);
     setSelectionType("pr");
 
@@ -767,13 +775,15 @@ export default function ProjectDashboard() {
     // Update URL with prId (remove filter params)
     const newParams = new URLSearchParams();
     newParams.set("prId", String(pr.id));
+    queryClient.setQueryData([...selectorKey, "selected-pr", String(pr.id), null], pr);
     setSearchParams(newParams);
-
-    await loadPRAnalysis(pr);
   };
 
-  const handleBranchChange = async (branchName: string) => {
+  const handleBranchChange = async (option: BranchOption) => {
+    const branchName = option.name;
+    setSelectedBranchOption(option);
     setSelectedBranch(branchName);
+    setSearchQuery("");
     setSelectOpen(false);
     setSelectionType("branch");
 
@@ -828,7 +838,6 @@ export default function ProjectDashboard() {
       params.set("prId", String(selectedPR.id));
       params.set("version", String(versionNum));
       setSearchParams(params);
-      loadAnalysisIssuesForPR(selectedPR, versionNum);
     }
   };
 
@@ -873,6 +882,7 @@ export default function ProjectDashboard() {
 
       // Update URL params
       const newParams = new URLSearchParams(searchParams);
+
 
       if (newFilters.severity !== "ALL") {
         newParams.set("severity", newFilters.severity);
@@ -932,16 +942,15 @@ export default function ProjectDashboard() {
     [searchParams, selectionType, selectedBranch, branchTab, setSearchParams],
   );
 
-  const handlePRSelect = (pr: PullRequestDTO) => {
-    const prSummary: PullRequestSummary = {
-      id: pr.id,
-      prNumber: pr.prNumber,
-      commitHash: pr.commitHash,
-      sourceBranchName: pr.sourceBranchName,
-      targetBranchName: pr.targetBranchName,
-    };
-    setSelectedPR(prSummary);
-    loadAnalysisIssuesForPR(prSummary);
+  const showAllPrIssues = () => {
+    handleFiltersChange({
+      severity: "ALL",
+      status: "ALL",
+      category: "ALL",
+      filePath: "",
+      author: "",
+    });
+    setPrTab("issues");
   };
 
   const handleUpdateIssueStatus = async (
@@ -976,34 +985,11 @@ export default function ProjectDashboard() {
         ),
       );
 
-      // Update PR status in prsByBranch if analysisResult changed
-      if (
-        response.success &&
-        response.analysisId &&
-        response.analysisResult !== undefined
-      ) {
-        setPrsByBranch((prev) => {
-          const updated = { ...prev };
-          for (const branchName of Object.keys(updated)) {
-            updated[branchName] = updated[branchName].map((pr) => {
-              // Match by PR number or analysis ID relationship
-              if (selectedPR && pr.prNumber === selectedPR.prNumber) {
-                return {
-                  ...pr,
-                  analysisResult: response.analysisResult,
-                  totalIssues: response.totalIssues,
-                  highSeverityCount: response.highSeverityCount,
-                  mediumSeverityCount: response.mediumSeverityCount,
-                  lowSeverityCount: response.lowSeverityCount,
-                  infoSeverityCount: response.infoSeverityCount,
-                };
-              }
-              return pr;
-            });
-          }
-          return updated;
+      if (response.success && response.analysisId && response.analysisResult !== undefined) {
+        void queryClient.invalidateQueries({
+          queryKey: selectorKey,
+          predicate: (query) => query.queryKey[selectorKey.length] !== "selected-pr",
         });
-
         // Update selectedPR if it's a PullRequestDTO with analysisResult
         if (selectedPR && "analysisResult" in selectedPR) {
           setSelectedPR((prev) => {
@@ -1207,55 +1193,6 @@ export default function ProjectDashboard() {
     return true;
   });
 
-  // Filter branches and PRs based on search query
-  const filteredBranches = branches.filter((branch) => {
-    if (!searchQuery) return true;
-    return branch.toLowerCase().includes(searchQuery.toLowerCase());
-  });
-
-  // Get all PRs from prsByBranch (which has analysisResult) instead of pullRequests
-  // Sort by PR number descending (latest first)
-  const allPRsFromBranches: PullRequestDTO[] = Object.values(prsByBranch)
-    .flat()
-    .sort((a, b) => b.prNumber - a.prNumber);
-
-  const filteredPullRequests = allPRsFromBranches.filter((pr) => {
-    if (!searchQuery) return true;
-
-    const searchLower = searchQuery.toLowerCase();
-    const prNumber = String(pr.prNumber).toLowerCase();
-    const sourceBranch = (pr.sourceBranchName || "").toLowerCase();
-    const targetBranch = pr.targetBranchName.toLowerCase();
-    const commitHash = pr.commitHash.toLowerCase();
-
-    return (
-      prNumber.includes(searchLower) ||
-      sourceBranch.includes(searchLower) ||
-      targetBranch.includes(searchLower) ||
-      commitHash.includes(searchLower)
-    );
-  });
-
-  // Helper function to get the aggregated status for a branch based on its PRs
-  const getBranchStatus = (branchName: string): AnalysisResultType => {
-    const branchPRs = prsByBranch[branchName] || [];
-    if (branchPRs.length === 0) return null;
-
-    const prsWithStatus = branchPRs.filter((pr) => pr.analysisResult);
-    if (prsWithStatus.length === 0) return null;
-
-    // If any PR failed, the branch is considered failed
-    if (prsWithStatus.some((pr) => pr.analysisResult === "FAILED")) {
-      return "FAILED";
-    }
-    // If all PRs with status have passed, branch is passed
-    if (prsWithStatus.every((pr) => pr.analysisResult === "PASSED")) {
-      return "PASSED";
-    }
-    // Mixed states or all skipped
-    return "SKIPPED";
-  };
-
   // Filtered issues based on current selection
   // For branch issues: server returns pre-filtered results for status/severity/category/filePath/dates
   const currentFilteredIssues =
@@ -1352,13 +1289,13 @@ export default function ProjectDashboard() {
                 open={selectOpen}
                 onOpenChange={(open) => {
                   setSelectOpen(open);
-                  if (!open) setSearchQuery("");
+                  if (open) setSelectorTab(selectionType);
+                  else setSearchQuery("");
                 }}
               >
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    role="combobox"
                     aria-expanded={selectOpen}
                     className="max-w-[400px] justify-between h-9"
                     size="sm"
@@ -1367,9 +1304,9 @@ export default function ProjectDashboard() {
                       <span className="truncate flex items-center gap-2">
                         <GitBranch className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{selectedBranch}</span>
-                        {getBranchStatus(selectedBranch) && (
+                        {selectedBranchStatus && (
                           <AnalysisResultBadge
-                            result={getBranchStatus(selectedBranch)}
+                            result={selectedBranchStatus}
                             size="sm"
                             showLabel={false}
                           />
@@ -1391,7 +1328,8 @@ export default function ProjectDashboard() {
                             ? `${selectedPR.sourceBranchName} → ${selectedPR.targetBranchName}`
                             : selectedPR.targetBranchName}
                         </span>
-                        {"analysisResult" in selectedPR &&
+                        {isPartialAnalysis && <Badge variant="outline" className="border-warning/50 text-warning">Partial</Badge>}
+                        {!isPartialAnalysis && "analysisResult" in selectedPR &&
                           selectedPR.analysisResult && (
                             <AnalysisResultBadge
                               result={
@@ -1410,133 +1348,161 @@ export default function ProjectDashboard() {
                     <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[500px] p-0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput
-                      placeholder="Search branches or pull requests..."
-                      value={searchQuery}
-                      onValueChange={setSearchQuery}
-                    />
-                    <CommandList className="max-h-[300px]">
-                      <CommandEmpty>
-                        No branches or pull requests found.
-                      </CommandEmpty>
-
-                      {filteredBranches.length > 0 && (
-                        <CommandGroup heading="Branches">
-                          {filteredBranches.map((branch) => {
-                            const branchStatus = getBranchStatus(branch);
-                            return (
-                              <CommandItem
-                                key={branch}
-                                value={branch}
-                                onSelect={() => handleBranchChange(branch)}
-                                className="text-sm"
-                              >
-                                <GitBranch className="mr-2 h-4 w-4 shrink-0" />
-                                <span className="truncate flex-1">
-                                  {branch}
-                                </span>
-                                {branchStatus && (
-                                  <AnalysisResultBadge
-                                    result={branchStatus}
-                                    size="sm"
-                                    showLabel={false}
-                                    className="ml-2"
-                                  />
-                                )}
-                                {defaultBranchName === branch && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="ml-2 text-[10px]"
-                                  >
-                                    Default
-                                  </Badge>
-                                )}
-                                <Check
-                                  className={cn(
-                                    "ml-2 h-4 w-4 shrink-0",
-                                    selectionType === "branch" &&
-                                      selectedBranch === branch
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
+                <PopoverContent className="w-[500px] max-w-[calc(100vw-2rem)] p-0" align="start">
+                  <Tabs value={selectorTab} onValueChange={(value: "branch" | "pr") => {
+                    setSelectorTab(value);
+                    setSearchQuery("");
+                  }}>
+                    <TabsList aria-label="Analysis type" className="m-2 grid grid-cols-2">
+                      <TabsTrigger value="branch">Branches</TabsTrigger>
+                      <TabsTrigger value="pr">Pull Requests</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value={selectorTab} className="mt-0">
+                      <Command shouldFilter={false} key={selectorTab}>
+                        <CommandInput
+                          aria-label={selectorTab === "branch" ? "Search branches" : "Search pull requests"}
+                          placeholder={selectorTab === "branch" ? "Search branches…" : "Search pull requests…"}
+                          value={searchQuery}
+                          onValueChange={setSearchQuery}
+                        />
+                        <CommandList
+                          key={debouncedSearch}
+                          label={selectorTab === "branch" ? "Branches" : "Pull requests"}
+                          aria-busy={searchPending || selectorOptions.isFetching}
+                          onScroll={({ currentTarget }) => {
+                            const { scrollHeight, scrollTop, clientHeight } = currentTarget;
+                            if (scrollHeight - scrollTop - clientHeight < 48 && selectorOptions.hasNextPage &&
+                                !searchPending && !selectorOptions.isFetching && !selectorOptions.isFetchNextPageError) {
+                              void selectorOptions.fetchNextPage({ cancelRefetch: false });
+                            }
+                          }}
+                        >
+                          {!searchPending && (
+                            <CommandGroup>
+                              {selectorTab === "branch"
+                                ? branches.map((branch) => (
+                                    <CommandItem
+                                      key={branch.name}
+                                      value={branch.name}
+                                      onSelect={() => handleBranchChange(branch)}
+                                      className="text-sm"
+                                    >
+                                      <GitBranch className="mr-2 h-4 w-4 shrink-0" />
+                                      <span className="truncate flex-1">
+                                        {branch.name}
+                                      </span>
+                                      {branch.analysisResult && (
+                                        <AnalysisResultBadge
+                                          result={branch.analysisResult}
+                                          size="sm"
+                                          showLabel={false}
+                                          className="ml-2"
+                                        />
+                                      )}
+                                      {defaultBranchName === branch.name && (
+                                        <Badge
+                                          variant="secondary"
+                                          className="ml-2 text-[10px]"
+                                        >
+                                          Default
+                                        </Badge>
+                                      )}
+                                      <Check
+                                        className={cn(
+                                          "ml-2 h-4 w-4 shrink-0",
+                                          selectionType === "branch" &&
+                                            selectedBranch === branch.name
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                ))
+                                : pullRequests.map((pr) => {
+                                  const prUrl = buildPrUrl(
+                                    project?.vcsProvider,
+                                    project?.projectVcsWorkspace,
+                                    getRepoSlug(project),
+                                    pr.prNumber,
+                                    project?.vcsBaseUrl,
+                                  );
+                                  return (
+                                    <CommandItem
+                                      key={pr.id}
+                                      value={String(pr.id)}
+                                      onSelect={() => handlePRChange(pr)}
+                                      className="text-sm"
+                                    >
+                                      <GitBranch className="mr-2 h-4 w-4 shrink-0" />
+                                      <span className="truncate flex-1">
+                                        PR #{pr.prNumber} -{" "}
+                                        {pr.sourceBranchName
+                                          ? `${pr.sourceBranchName} → ${pr.targetBranchName}`
+                                          : pr.targetBranchName}
+                                      </span>
+                                      {pr.analysisResult && (
+                                        <AnalysisResultBadge
+                                          result={
+                                            pr.analysisResult as AnalysisResultType
+                                          }
+                                          size="sm"
+                                          showLabel={false}
+                                          className="ml-2"
+                                        />
+                                      )}
+                                      {prUrl && (
+                                        <a
+                                          href={prUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          onClick={(e) => e.stopPropagation()}
+                                          className="ml-2 text-muted-foreground hover:text-primary"
+                                          title="Open in VCS"
+                                        >
+                                          <ExternalLink className="h-3 w-3" />
+                                        </a>
+                                      )}
+                                      <Check
+                                        className={cn(
+                                          "ml-2 h-4 w-4 shrink-0",
+                                          selectionType === "pr" &&
+                                            selectedPR?.id === pr.id
+                                            ? "opacity-100"
+                                            : "opacity-0",
+                                        )}
+                                      />
+                                    </CommandItem>
+                                  );
+                                })
+                              }
+                            </CommandGroup>
+                          )}
+                        </CommandList>
+                      </Command>
+                      {(searchPending || selectorOptions.isPending || selectorOptions.isFetchingNextPage) && (
+                        <p role="status" className="p-3 text-center text-sm text-muted-foreground">Loading…</p>
                       )}
-
-                      {filteredBranches.length > 0 &&
-                        filteredPullRequests.length > 0 && (
-                          <div className="px-2 py-1.5">
-                            <Separator />
-                          </div>
-                        )}
-
-                      {filteredPullRequests.length > 0 && (
-                        <CommandGroup heading="Pull Requests">
-                          {filteredPullRequests.map((pr) => {
-                            const prUrl = buildPrUrl(
-                              project?.vcsProvider,
-                              project?.projectVcsWorkspace,
-                              getRepoSlug(project),
-                              pr.prNumber,
-                              project?.vcsBaseUrl,
-                            );
-                            return (
-                              <CommandItem
-                                key={pr.id}
-                                value={String(pr.id)}
-                                onSelect={() => handlePRChange(pr)}
-                                className="text-sm"
-                              >
-                                <GitBranch className="mr-2 h-4 w-4 shrink-0" />
-                                <span className="truncate flex-1">
-                                  PR #{pr.prNumber} -{" "}
-                                  {pr.sourceBranchName
-                                    ? `${pr.sourceBranchName} → ${pr.targetBranchName}`
-                                    : pr.targetBranchName}
-                                </span>
-                                {pr.analysisResult && (
-                                  <AnalysisResultBadge
-                                    result={
-                                      pr.analysisResult as AnalysisResultType
-                                    }
-                                    size="sm"
-                                    showLabel={false}
-                                    className="ml-2"
-                                  />
-                                )}
-                                {prUrl && (
-                                  <a
-                                    href={prUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="ml-2 text-muted-foreground hover:text-primary"
-                                    title="Open in VCS"
-                                  >
-                                    <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
-                                <Check
-                                  className={cn(
-                                    "ml-2 h-4 w-4 shrink-0",
-                                    selectionType === "pr" &&
-                                      selectedPR?.id === pr.id
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
+                      {!searchPending && selectorOptions.isError && (
+                        <Button variant="ghost" className="w-full" onClick={() => {
+                          if (selectorOptions.isFetchNextPageError) void selectorOptions.fetchNextPage();
+                          else void selectorOptions.refetch();
+                        }}>
+                          Could not load results. Retry
+                        </Button>
                       )}
-                    </CommandList>
-                  </Command>
+                      {!searchPending && selectorOptions.isSuccess &&
+                        (selectorTab === "branch" ? branches.length === 0 : pullRequests.length === 0) && (
+                          <p role="status" className="p-3 text-center text-sm text-muted-foreground">No results found.</p>
+                      )}
+                      {!searchPending && selectorOptions.hasNextPage && !selectorOptions.isFetching &&
+                        !selectorOptions.isFetchNextPageError && (
+                          <Button variant="ghost" className="w-full"
+                            onClick={() => void selectorOptions.fetchNextPage({ cancelRefetch: false })}>
+                            Load more
+                          </Button>
+                      )}
+                    </TabsContent>
+                  </Tabs>
                 </PopoverContent>
               </Popover>
               {selectionType === "pr" && (
@@ -1571,7 +1537,7 @@ export default function ProjectDashboard() {
 
           {/* Tabs Row - Always visible */}
           <div className="flex items-center justify-between mt-6 lg:mt-8 -mb-4">
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-6 overflow-x-auto whitespace-nowrap">
               <button
                 onClick={() => clearFiltersAndSwitchToPreview(selectionType)}
                 className={`pb-3 text-base font-medium transition-colors relative ${
@@ -1618,6 +1584,11 @@ export default function ProjectDashboard() {
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
                 )}
               </button>
+              {selectionType === "pr" && <button onClick={() => setPrTab("checks")}
+                className={`pb-3 text-base font-medium transition-colors relative ${prTab === "checks" ? "text-orange-500 !font-bold" : "text-muted-foreground hover:text-foreground"}`}>
+                Dependency security
+                {prTab === "checks" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />}
+              </button>}
               <button
                 onClick={() =>
                   selectionType === "branch"
@@ -1637,6 +1608,20 @@ export default function ProjectDashboard() {
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
                 )}
               </button>
+              {selectionType === "branch" && <button
+                onClick={() => setBranchTab("partial")}
+                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                  branchTab === "partial"
+                    ? "text-orange-500 !font-bold"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Partial analyses
+                {branchTab === "partial" && (
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                )}
+              </button>}
               <button
                 onClick={() =>
                   selectionType === "branch"
@@ -1712,39 +1697,40 @@ export default function ProjectDashboard() {
               <button
                 onClick={() => {
                   if (selectionType === "branch") {
-                    setBranchTab("vector");
+                    setBranchTab("repository-index");
                   } else {
-                    setPrTab("vector");
+                    setPrTab("repository-index");
                   }
                 }}
                 className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
-                  (selectionType === "branch" ? branchTab : prTab) === "vector"
+                  (selectionType === "branch" ? branchTab : prTab) ===
+                  "repository-index"
                     ? "text-orange-500 !font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Database className="h-3.5 w-3.5" />
-                Vector Storage
+                Repository Index
                 {(selectionType === "branch" ? branchTab : prTab) ===
-                  "vector" && (
+                  "repository-index" && (
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
                 )}
               </button>
             </div>
-            {selectionType === "pr" && selectedPR && maxVersion > 1 && (
-              <div className="-mt-4">
+            {selectionType === "pr" && selectedPR && availableVersions.length > 0 && (
+              <div className="-mt-4 shrink-0 ml-4">
                 <Select
                   value={String(selectedVersion)}
                   onValueChange={handleVersionChange}
                 >
-                  <SelectTrigger className="w-[140px]">
+                  <SelectTrigger className="w-[190px]" aria-label="Analysis version" disabled={analysisLoading || availableVersions.length === 1}>
                     <SelectValue placeholder="Version" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Array.from({ length: maxVersion }, (_, i) => i + 1).map(
+                    {availableVersions.map(
                       (v) => (
                         <SelectItem key={v} value={String(v)}>
-                          Version {v}
+                          Version {v}{partialVersions.includes(v) ? " · Partial" : ""}
                         </SelectItem>
                       ),
                     )}
@@ -1758,7 +1744,15 @@ export default function ProjectDashboard() {
 
       {/* Main Content */}
       <div className="container mx-auto p-4 lg:p-6">
-        {selectionType === "branch" && selectedBranch ? (
+        {selectionType === "branch" && branchTab === "partial" ? (
+          <PartialAnalysesSection
+            key={`${currentWorkspace!.slug}/${namespace}/branch/${selectedBranch}`}
+            workspaceSlug={currentWorkspace!.slug}
+            projectNamespace={namespace!}
+            branchName={selectedBranch || undefined}
+            refreshKey={jobsRefreshKey}
+          />
+        ) : selectionType === "branch" && selectedBranch ? (
           <div className="space-y-4">
             {/* Branch Tab Content */}
             {statsLoading ? (
@@ -2003,7 +1997,7 @@ export default function ProjectDashboard() {
                 <CardContent>
                   {project?.id ? (
                     <GitGraphViewer
-                      projectId={project.id}
+                      projectId={Number(project.id)}
                       workspaceSlug={currentWorkspace?.slug}
                       namespace={namespace}
                       branchName={selectedBranch}
@@ -2047,8 +2041,8 @@ export default function ProjectDashboard() {
                   </div>
                 </CardContent>
               </Card>
-            ) : branchTab === "vector" ? (
-              <VectorStorageExplorer
+            ) : branchTab === "repository-index" ? (
+              <RepositoryIndexExplorer
                 workspaceSlug={currentWorkspace!.slug}
                 namespace={namespace!}
                 initialBranch={selectedBranch}
@@ -2057,15 +2051,36 @@ export default function ProjectDashboard() {
           </div>
         ) : selectionType === "pr" && selectedPR ? (
           <div className="space-y-4">
+            {analysisError && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Could not load PR #{selectedPR.prNumber}</AlertTitle>
+                <AlertDescription className="flex items-center justify-between gap-3">
+                  {analysisError}
+                  <Button variant="outline" size="sm" onClick={() => loadAnalysisIssuesForPR(selectedPR, selectedVersion || undefined)}>Retry</Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {isPartialAnalysis && !analysisLoading && (
+              <Alert className="border-warning/40">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Partial analysis · Version {selectedVersion}</AlertTitle>
+                <AlertDescription>
+                  This run did not finish. Saved findings and summary remain available in the usual tabs.
+                  Results are excluded from project totals and trends, and do not establish a complete quality verdict.
+                </AlertDescription>
+              </Alert>
+            )}
             {/* PR Tab Content */}
-            {prTab === "preview" && (
+            {prTab === "preview" && !analysisError && (
               <Card>
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div>
                       <CardTitle className="text-lg flex items-center gap-2">
                         PR #{selectedPR.prNumber}
-                        {"analysisResult" in selectedPR &&
+                        {isPartialAnalysis && <Badge variant="outline" className="border-warning/50 text-warning">Partial</Badge>}
+                        {!isPartialAnalysis && "analysisResult" in selectedPR &&
                           selectedPR.analysisResult && (
                             <AnalysisResultBadge
                               result={
@@ -2472,13 +2487,24 @@ export default function ProjectDashboard() {
                         </div>
                       )}
 
-                      {currentFilteredIssues.length === 0 && (
+                      {currentFilteredIssues.length === 0 && analysisIssues.length > 0 && (
                         <div className="text-center py-8">
-                          <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500/50" />
-                          <p className="font-medium">All clear!</p>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            No issues found in this PR
-                          </p>
+                          <p className="font-medium">Saved findings are hidden by the current filters</p>
+                          <Button variant="outline" size="sm" className="mt-3" onClick={showAllPrIssues}>
+                            Show all saved findings
+                          </Button>
+                        </div>
+                      )}
+
+                      {analysisIssues.length === 0 && (
+                        <div className="text-center py-8">
+                          {isPartialAnalysis ? <AlertTriangle className="h-12 w-12 mx-auto mb-4 text-warning/50" /> : <CheckCircle className="h-12 w-12 mx-auto mb-4 text-green-500/50" />}
+                          <p className="font-medium">This review has no saved findings</p>
+                          {isPartialAnalysis && (
+                            <p className="text-sm text-muted-foreground mt-1">
+                              This incomplete run does not establish a clean result.
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -2496,8 +2522,16 @@ export default function ProjectDashboard() {
               </Card>
             )}
 
+            {prTab === "checks" && currentWorkspace && namespace && (
+              <ReviewChecksPanel key={`${currentWorkspace.slug}/${namespace}/${selectedPR.prNumber}/${selectedVersion}`}
+                workspace={currentWorkspace.slug} project={namespace} prNumber={selectedPR.prNumber}
+                version={selectedVersion} checkId={searchParams.get("reviewCheckId")} canReview={canReview()} />
+            )}
+
             {prTab === "qa-doc" && (
               <QaDocPanel
+                workspaceSlug={currentWorkspace?.slug}
+                projectNamespace={namespace}
                 projectName={project.name}
                 prNumber={selectedPR.prNumber}
                 prTitle={selectedPR.title}
@@ -2531,8 +2565,7 @@ export default function ProjectDashboard() {
                             Analysis Issues
                           </CardTitle>
                           <CardDescription className="mt-1">
-                            {currentIssuesTotalCount} issue
-                            {currentIssuesTotalCount !== 1 ? "s" : ""} found
+                            {analysisLoading ? "Loading findings…" : `Showing ${currentIssuesTotalCount} of ${analysisIssues.length} saved findings`}
                           </CardDescription>
                         </div>
                       </div>
@@ -2594,13 +2627,17 @@ export default function ProjectDashboard() {
                           <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin mx-auto mb-4"></div>
                           Loading analysis...
                         </div>
-                      ) : currentFilteredIssues.length === 0 ? (
+                      ) : analysisError ? null : currentFilteredIssues.length === 0 ? (
                         <div className="text-center py-12 text-muted-foreground">
-                          <CheckCircle className="h-12 w-12 mx-auto mb-4 text-success/50" />
-                          <p className="font-medium">No issues found</p>
-                          <p className="text-sm mt-1">
-                            No analysis issues match the current filters
+                          {isPartialAnalysis ? <AlertTriangle className="h-12 w-12 mx-auto mb-4 text-warning/50" /> : <CheckCircle className="h-12 w-12 mx-auto mb-4 text-success/50" />}
+                          <p className="font-medium">
+                            {analysisIssues.length > 0 ? "Saved findings are hidden by the current filters" : "This review has no saved findings"}
                           </p>
+                          {analysisIssues.length > 0 && (
+                            <Button variant="outline" size="sm" className="mt-3" onClick={showAllPrIssues}>
+                              Show all saved findings
+                            </Button>
+                          )}
                         </div>
                       ) : (
                         <IssuesByFileDisplay
@@ -2659,7 +2696,7 @@ export default function ProjectDashboard() {
                 <CardContent>
                   {project?.id ? (
                     <GitGraphViewer
-                      projectId={project.id}
+                      projectId={Number(project.id)}
                       workspaceSlug={currentWorkspace?.slug}
                       namespace={namespace}
                       branchName={selectedPR?.sourceBranchName}
@@ -2707,14 +2744,13 @@ export default function ProjectDashboard() {
               </Card>
             )}
 
-            {prTab === "vector" && (
-              <VectorStorageExplorer
+            {prTab === "repository-index" && (
+              <RepositoryIndexExplorer
                 workspaceSlug={currentWorkspace!.slug}
                 namespace={namespace!}
                 initialBranch={
-                  selectedPR.sourceBranchName || selectedPR.targetBranchName
+                  selectedPR.targetBranchName
                 }
-                initialPrNumber={selectedPR.prNumber}
               />
             )}
           </div>
@@ -2725,12 +2761,12 @@ export default function ProjectDashboard() {
               <Alert className="mx-auto border-primary/30 bg-primary/5">
                 <Info className="h-4 w-4" />
                 <AlertTitle>
-                  {branches.length === 0 && pullRequests.length === 0
+                  {branchOptions.isSuccess && prOptions.isSuccess && branches.length === 0 && pullRequests.length === 0
                     ? "Preview will be available after the first branch analysis"
                     : "Select an analysis target"}
                 </AlertTitle>
                 <AlertDescription>
-                  {branches.length === 0 && pullRequests.length === 0
+                  {branchOptions.isSuccess && prOptions.isSuccess && branches.length === 0 && pullRequests.length === 0
                     ? "This project has not produced branch statistics yet. Run or wait for the first branch analysis; CodeCrow will then select that branch automatically and show its issue summary here."
                     : "Select a branch or pull request to view its analysis results."}
                 </AlertDescription>
@@ -2772,7 +2808,7 @@ export default function ProjectDashboard() {
                   <JobsList
                     projectNamespace={namespace || ""}
                     refreshKey={jobsRefreshKey}
-                    activeTab={selectionType === "branch" ? branchTab : prTab}
+                    activeTab="activity"
                   />
                 </CardContent>
               </Card>
@@ -2792,7 +2828,7 @@ export default function ProjectDashboard() {
                 <CardContent>
                   {project?.id ? (
                     <GitGraphViewer
-                      projectId={project.id}
+                      projectId={Number(project.id)}
                       workspaceSlug={currentWorkspace?.slug}
                       namespace={namespace}
                       branchName={
@@ -2822,8 +2858,9 @@ export default function ProjectDashboard() {
                 </AlertDescription>
               </Alert>
             )}
-            {(selectionType === "branch" ? branchTab : prTab) === "vector" && (
-              <VectorStorageExplorer
+            {(selectionType === "branch" ? branchTab : prTab) ===
+              "repository-index" && (
+              <RepositoryIndexExplorer
                 workspaceSlug={currentWorkspace!.slug}
                 namespace={namespace!}
               />

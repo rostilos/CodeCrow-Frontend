@@ -27,7 +27,7 @@ import { authService } from "@/api_service/auth/authService.ts";
 import { authUtils } from "@/lib/auth";
 import { CodeCrowLogo } from "@/components/CodeCrowLogo";
 import {
-  GoogleSignInButtonCustom,
+  GoogleSignInButton,
   GoogleCredentialResponse,
 } from "@/components/GoogleSignInButton";
 import { useGoogleClientId } from "@/hooks/useGoogleClientId";
@@ -329,7 +329,7 @@ export default function Register() {
                     <span className="w-full border-t" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span className="bg-card px-2 text-muted-foreground">
                       Or continue with
                     </span>
                   </div>
@@ -337,14 +337,12 @@ export default function Register() {
               )}
 
               {/* Google Sign-Up */}
-              <GoogleSignInButtonCustom
+              <GoogleSignInButton
                 onSuccess={handleGoogleSuccess}
                 onError={handleGoogleError}
                 isLoading={isGoogleLoading}
                 disabled={isLoading}
-              >
-                Sign up with Google
-              </GoogleSignInButtonCustom>
+              />
 
               <div className="mt-6 text-center text-sm">
                 <span className="text-muted-foreground">

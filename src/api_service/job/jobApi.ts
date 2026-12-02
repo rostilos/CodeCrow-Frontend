@@ -33,14 +33,14 @@ export type JobType =
   | 'PR_ANALYSIS'
   | 'BRANCH_ANALYSIS'
   | 'BRANCH_RECONCILIATION'
-  | 'RAG_INITIAL_INDEX'
-  | 'RAG_INCREMENTAL_INDEX'
+  | 'REPOSITORY_INDEX_BUILD'
   | 'MANUAL_ANALYSIS'
   | 'REPO_SYNC'
   | 'SUMMARIZE_COMMAND'
   | 'ASK_COMMAND'
   | 'ANALYZE_COMMAND'
   | 'REVIEW_COMMAND'
+  | 'QA_DOC_COMMAND'
   | 'IGNORED_COMMENT';
 
 export type JobStatus = 
@@ -97,21 +97,6 @@ export interface JobFilters {
 }
 
 class JobApiService extends ApiService {
-
-  /**
-   * List jobs for a workspace.
-   */
-  async listWorkspaceJobs(workspaceSlug: string, filters: JobFilters = {}): Promise<JobListResponse> {
-    const params = new URLSearchParams();
-    if (filters.status) params.set('status', filters.status);
-    if (filters.type) params.set('type', filters.type);
-    if (filters.page !== undefined) params.set('page', filters.page.toString());
-    if (filters.size !== undefined) params.set('size', filters.size.toString());
-    
-    const queryString = params.toString();
-    const url = `/${workspaceSlug}/jobs${queryString ? `?${queryString}` : ''}`;
-    return this.request<JobListResponse>(url, {}, true);
-  }
 
   /**
    * List jobs for a project.

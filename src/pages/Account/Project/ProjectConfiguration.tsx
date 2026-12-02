@@ -1,3 +1,5 @@
+import { FEATURES } from "@/config/features";
+import { CloudModelSettings } from "@/components/CloudModelSettings";
 import {
   useState,
   useEffect,
@@ -291,7 +293,8 @@ export default function ProjectConfiguration() {
   const [branchAnalysisEnabled, setBranchAnalysisEnabled] = useState(true);
   const [maxAnalysisTokenLimit, setMaxAnalysisTokenLimit] =
     useState<number>(200000);
-  const [useMcpTools, setUseMcpTools] = useState(false);
+  const [useMcpTools, setUseMcpTools] = useState(true);
+  const [composerAuditEnabled, setComposerAuditEnabled] = useState(true);
   const [taskContextAnalysisEnabled, setTaskContextAnalysisEnabled] =
     useState(true);
   const [savingAnalysisSettings, setSavingAnalysisSettings] = useState(false);
@@ -399,8 +402,9 @@ export default function ProjectConfiguration() {
           proj.ragConfig?.enabled ? true : (proj.branchAnalysisEnabled ?? true),
         );
         setMaxAnalysisTokenLimit(proj.maxAnalysisTokenLimit ?? 200000);
-        setUseMcpTools(proj.useMcpTools ?? false);
+        setUseMcpTools(proj.useMcpTools ?? true);
         setTaskContextAnalysisEnabled(proj.taskContextAnalysisEnabled ?? true);
+        setComposerAuditEnabled(proj.reviewChecks?.["composer-audit"] ?? true);
       }
     } catch (err: any) {
       toast({
@@ -506,6 +510,7 @@ export default function ProjectConfiguration() {
             maxAnalysisTokenLimit,
             useMcpTools,
             taskContextAnalysisEnabled: effectiveTaskContextAnalysisEnabled,
+            reviewChecks: { ...project?.reviewChecks, "composer-audit": composerAuditEnabled },
           },
         ),
         projectService.updateAnalysisLimits(currentWorkspace.slug, namespace, analysisLimits),
@@ -521,6 +526,7 @@ export default function ProjectConfiguration() {
           maxAnalysisTokenLimit,
           useMcpTools,
           taskContextAnalysisEnabled: effectiveTaskContextAnalysisEnabled,
+            reviewChecks: { ...project?.reviewChecks, "composer-audit": composerAuditEnabled },
         });
       }
 
@@ -1130,7 +1136,7 @@ export default function ProjectConfiguration() {
                   <option value="spring">Spring</option>
                 </datalist>
                 <p className="text-xs text-muted-foreground">
-                  Optional analysis plugin identifier. Changing this setting requires a full RAG reindex.
+                  Optional analysis plugin identifier. Changing it queues a replacement RAG generation automatically.
                 </p>
               </div>
               <div className="space-y-2">
@@ -1737,8 +1743,8 @@ export default function ProjectConfiguration() {
                           Analyze code when branches are pushed
                           {project?.ragConfig?.enabled && (
                             <span className="block text-xs text-amber-600 mt-1">
-                              Branch analysis is required when RAG indexing is
-                              enabled (for incremental updates)
+                              Branch analysis refreshes the exact repository
+                              index generation for each analyzed revision
                             </span>
                           )}
                         </div>
@@ -1882,9 +1888,19 @@ export default function ProjectConfiguration() {
                     <div>
                       <div className="font-medium">MCP Tools</div>
                       <div className="text-sm text-muted-foreground">
-                        Enable MCP tool calling during PR review aggregation.
-                        Allows the AI to fetch additional file content from the
-                        repository for deeper context.
+                        Enabled by default. Stage 1 file-review agents are
+                        instructed to retrieve a small structural neighborhood
+                        through MCP instead of receiving a preloaded relation
+                        map. For PRs, getReviewFileContent reads proposed source
+                        for modified paths when available, even across review
+                        batches, and pinned target source for unchanged paths. An
+                        unavailable modified path is reported unavailable and
+                        never falls back to stale target source. If the agent
+                        fails after retrieving exact proposed-tree context, the
+                        direct recovery call can reuse that completed result;
+                        target-head relation maps are not preloaded. Disabling
+                        may reduce cost and latency, but may reduce output
+                        quality.
                       </div>
                     </div>
                   </div>
@@ -1922,6 +1938,18 @@ export default function ProjectConfiguration() {
                     </AlertDescription>
                   </Alert>
                 )}
+
+                <div className="w-full flex items-center justify-between gap-4 p-4 border rounded-lg">
+                  <div>
+                    <label htmlFor="composer-audit" className="font-medium">Composer security audit</label>
+                    <div className="text-sm text-muted-foreground">
+                      Check new or changed dependencies when composer.json or composer.lock changes in a PR.
+                      Enabled by default for Composer projects, including Magento 2.
+                      Unavailable private repositories reduce audit coverage without stopping the review.
+                    </div>
+                  </div>
+                  <Switch id="composer-audit" checked={composerAuditEnabled} onCheckedChange={setComposerAuditEnabled} />
+                </div>
 
                 <Button
                   onClick={handleSaveAnalysisSettings}
@@ -2148,16 +2176,17 @@ export default function ProjectConfiguration() {
 
       case "ai":
         return (
+          <div className="space-y-6">
+          {FEATURES.BILLING && currentWorkspace && project && <CloudModelSettings key={`${currentWorkspace.slug}-${project.id}`} slug={currentWorkspace.slug} projectId={Number(project.id)} />}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   <Key className="mr-2 h-5 w-5" />
                   <div>
-                    <CardTitle>AI Connections</CardTitle>
+                    <CardTitle>{FEATURES.BILLING ? "Your API-key connection" : "AI Connections"}</CardTitle>
                     <CardDescription>
-                      Bind an AI connection to enable AI-powered features for
-                      this project
+                      Bind your own API-key connection for this project.
                     </CardDescription>
                   </div>
                 </div>
@@ -2169,7 +2198,7 @@ export default function ProjectConfiguration() {
                   <div className="flex items-center space-x-2">
                     <CheckCircle className="h-5 w-5 text-green-600" />
                     <span className="font-medium text-green-800">
-                      AI connection is currently bound to this project
+                      API-key connection is bound to this project
                     </span>
                   </div>
                   <p className="text-sm text-green-700 mt-1">
@@ -2278,7 +2307,7 @@ export default function ProjectConfiguration() {
                 </div>
               )}
             </CardContent>
-          </Card>
+          </Card></div>
         );
 
       case "rag":

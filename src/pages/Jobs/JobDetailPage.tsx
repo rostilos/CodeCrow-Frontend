@@ -349,6 +349,8 @@ export default function JobDetailPage() {
     );
   }
 
+  const skipped = job.status === "SKIPPED";
+
   // Build back URL: if opened from project dashboard (has returnTab), go back there;
   // otherwise go to the jobs list page (preserves filters via browser history)
   const getBackUrl = () => {
@@ -483,13 +485,15 @@ export default function JobDetailPage() {
         </Card>
       </div>
 
-      {/* Error Message */}
       {job.errorMessage && (
-        <Card className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950">
+        <Card className={skipped
+          ? "border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950"
+          : "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950"
+        }>
           <CardHeader>
-            <CardTitle className="text-red-600 flex items-center gap-2">
-              <XCircle className="h-5 w-5" />
-              Error
+            <CardTitle className={cn("flex items-center gap-2", skipped ? "text-yellow-700 dark:text-yellow-300" : "text-red-600")}>
+              {skipped ? <Ban className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+              {skipped ? "Skipped reason" : "Error"}
             </CardTitle>
           </CardHeader>
           <CardContent>

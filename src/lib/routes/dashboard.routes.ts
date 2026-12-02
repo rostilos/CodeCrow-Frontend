@@ -7,6 +7,7 @@ export const DASHBOARD_ROUTES = {
   DASHBOARD: (workspaceSlug: string) => `/dashboard/${workspaceSlug}`,
 
   // Project routes
+  MONITORING: (workspaceSlug: string) => `/dashboard/${workspaceSlug}/monitoring`,
   PROJECTS: (workspaceSlug: string) => `/dashboard/${workspaceSlug}/projects`,
   PROJECT_NEW: (workspaceSlug: string) =>
     `/dashboard/${workspaceSlug}/projects/import`,
@@ -190,6 +191,7 @@ export const DASHBOARD_ROUTES = {
  */
 export function createWorkspaceRoutes(workspaceSlug: string) {
   return {
+    monitoring: () => DASHBOARD_ROUTES.MONITORING(workspaceSlug),
     projects: () => DASHBOARD_ROUTES.PROJECTS(workspaceSlug),
     projectNew: () => DASHBOARD_ROUTES.PROJECT_NEW(workspaceSlug),
     projectImport: (params?: {

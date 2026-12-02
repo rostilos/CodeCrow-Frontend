@@ -17,6 +17,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -39,67 +40,23 @@ import {
   ChevronRight,
   RefreshCw,
   Play,
-  CheckCircle,
-  XCircle,
-  Clock,
-  AlertTriangle,
-  Loader2,
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
-
-const JobStatusBadge = ({ status }: { status: JobStatus }) => {
-  const variants: Record<
-    JobStatus,
-    {
-      variant: "default" | "secondary" | "destructive" | "outline";
-      icon: React.ReactNode;
-    }
-  > = {
-    PENDING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    QUEUED: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    RUNNING: {
-      variant: "default",
-      icon: <Loader2 className="h-3 w-3 animate-spin" />,
-    },
-    COMPLETED: {
-      variant: "outline",
-      icon: <CheckCircle className="h-3 w-3 text-green-500" />,
-    },
-    FAILED: { variant: "destructive", icon: <XCircle className="h-3 w-3" /> },
-    CANCELLED: {
-      variant: "secondary",
-      icon: <AlertTriangle className="h-3 w-3" />,
-    },
-    WAITING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    SKIPPED: {
-      variant: "outline",
-      icon: <AlertTriangle className="h-3 w-3 text-yellow-500" />,
-    },
-  };
-
-  const { variant, icon } = variants[status];
-
-  return (
-    <Badge variant={variant} className="flex items-center gap-1">
-      {icon}
-      {status}
-    </Badge>
-  );
-};
 
 const JobTypeBadge = ({ type }: { type: JobType }) => {
   const labels: Record<JobType, string> = {
     PR_ANALYSIS: "PR Analysis",
     BRANCH_ANALYSIS: "Branch Analysis",
     BRANCH_RECONCILIATION: "Branch Reconciliation",
-    RAG_INITIAL_INDEX: "Initial Indexing",
-    RAG_INCREMENTAL_INDEX: "Incremental Index",
+    REPOSITORY_INDEX_BUILD: "Repository Index Build",
     MANUAL_ANALYSIS: "Manual Analysis",
     REPO_SYNC: "Repo Sync",
     SUMMARIZE_COMMAND: "Summarize",
     ASK_COMMAND: "Ask",
     ANALYZE_COMMAND: "Analyze",
     REVIEW_COMMAND: "Review",
+    QA_DOC_COMMAND: "QA documentation",
+    IGNORED_COMMENT: "Ignored Comment",
   };
 
   return <Badge variant="outline">{labels[type] || type}</Badge>;
@@ -272,9 +229,8 @@ export default function JobsPage() {
             <SelectItem value="ALL">All Types</SelectItem>
             <SelectItem value="PR_ANALYSIS">PR Analysis</SelectItem>
             <SelectItem value="BRANCH_ANALYSIS">Branch Analysis</SelectItem>
-            <SelectItem value="RAG_INITIAL_INDEX">Initial Indexing</SelectItem>
-            <SelectItem value="RAG_INCREMENTAL_INDEX">
-              Incremental Index
+            <SelectItem value="REPOSITORY_INDEX_BUILD">
+              Repository Index Build
             </SelectItem>
             <SelectItem value="SUMMARIZE_COMMAND">Summarize Command</SelectItem>
             <SelectItem value="ASK_COMMAND">Ask Command</SelectItem>
