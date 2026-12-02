@@ -11,6 +11,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -32,53 +33,8 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
-  CheckCircle,
-  XCircle,
-  Clock,
-  AlertTriangle,
-  Loader2,
 } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
-
-const JobStatusBadge = ({ status }: { status: JobStatus }) => {
-  const variants: Record<
-    JobStatus,
-    {
-      variant: "default" | "secondary" | "destructive" | "outline";
-      icon: React.ReactNode;
-    }
-  > = {
-    PENDING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    QUEUED: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    RUNNING: {
-      variant: "default",
-      icon: <Loader2 className="h-3 w-3 animate-spin" />,
-    },
-    COMPLETED: {
-      variant: "outline",
-      icon: <CheckCircle className="h-3 w-3 text-green-500" />,
-    },
-    FAILED: { variant: "destructive", icon: <XCircle className="h-3 w-3" /> },
-    CANCELLED: {
-      variant: "secondary",
-      icon: <AlertTriangle className="h-3 w-3" />,
-    },
-    WAITING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    SKIPPED: {
-      variant: "secondary",
-      icon: <AlertTriangle className="h-3 w-3 text-yellow-500" />,
-    },
-  };
-
-  const { variant, icon } = variants[status];
-
-  return (
-    <Badge variant={variant} className="flex items-center gap-1">
-      {icon}
-      {status}
-    </Badge>
-  );
-};
 
 const JobTypeBadge = ({ type }: { type: JobType }) => {
   const labels: Record<JobType, string> = {

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { JobStatusBadge } from "@/components/JobStatusBadge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -19,7 +20,9 @@ const types: JobType[] = [
   "MANUAL_ANALYSIS", "REPO_SYNC", "SUMMARIZE_COMMAND", "ASK_COMMAND", "ANALYZE_COMMAND",
   "REVIEW_COMMAND", "QA_DOC_COMMAND", "IGNORED_COMMENT",
 ];
-const label = (value: string) => value.toLowerCase().replace(/_/g, " ").replace(/^(pr|qa)\b|^./, (prefix) => prefix.toUpperCase());
+const label = (value: string) => value === "QA_DOC_COMMAND"
+  ? "QA Auto-Doc Command"
+  : value.toLowerCase().replace(/_/g, " ").replace(/^pr\b|^./, (prefix) => prefix.toUpperCase());
 
 export default function MonitoringPage() {
   const { workspaceSlug = "" } = useParams();
@@ -77,7 +80,7 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
   const result = jobs.isError ? undefined : jobs.data;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+    <div className="container mx-auto space-y-6 px-4 py-6 sm:px-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Monitoring</h1>
@@ -85,6 +88,7 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
         </div>
         <Button
           variant="outline"
+          size="sm"
           disabled={jobs.isFetching || stats.isFetching}
           onClick={() => { void stats.refetch(); void jobs.refetch(); }}
         >
@@ -97,14 +101,12 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
         {stats.isError && <p role="alert" className="text-sm text-destructive">Could not load job counts.</p>}
         {stats.isPending && <p role="status" className="text-sm text-muted-foreground">Loading job counts…</p>}
         {!stats.isError && metrics && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {metrics.map((metric) => (
               <Card key={metric.title}>
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">{metric.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 pt-0 text-2xl font-semibold tabular-nums">
-                  {metric.count.toLocaleString()}
+                <CardContent className="space-y-2 p-4 sm:p-6">
+                  <p className="text-sm font-medium text-muted-foreground">{metric.title}</p>
+                  <p className="text-2xl font-semibold tabular-nums">{metric.count.toLocaleString()}</p>
                 </CardContent>
               </Card>
             ))}
@@ -112,98 +114,98 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
         )}
       </section>
 
-      <section className="space-y-3" aria-labelledby="recent-jobs-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="recent-jobs-heading" className="text-lg font-semibold">Recent jobs</h2>
-          <div className="flex flex-wrap gap-3">
-            <label className="grid gap-1 text-sm">
-              Status
-              <select
-                className="h-9 rounded-md border bg-background px-2"
-                value={status}
-                onChange={(event) => updateFilters(event.target.value, type)}
-              >
-                <option value="">All statuses</option>
-                {statuses.map((value) => <option key={value} value={value}>{label(value)}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1 text-sm">
-              Job type
-              <select
-                className="h-9 rounded-md border bg-background px-2"
-                value={type}
-                onChange={(event) => updateFilters(status, event.target.value)}
-              >
-                <option value="">All job types</option>
-                {types.map((value) => <option key={value} value={value}>{label(value)}</option>)}
-              </select>
-            </label>
-          </div>
-        </div>
+      <section aria-labelledby="recent-jobs-heading">
+        <Card>
+          <CardHeader className="gap-4 space-y-0 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <h2 id="recent-jobs-heading" className="text-lg font-semibold">Recent jobs</h2>
+            <div className="grid grid-cols-2 gap-3 sm:flex">
+              <Select value={status || "ALL"} onValueChange={(value) => updateFilters(value === "ALL" ? "" : value, type)}>
+                <SelectTrigger aria-label="Job status" className="sm:w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All statuses</SelectItem>
+                  {statuses.map((value) => <SelectItem key={value} value={value}>{label(value)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={type || "ALL"} onValueChange={(value) => updateFilters(status, value === "ALL" ? "" : value)}>
+                <SelectTrigger aria-label="Job type" className="sm:w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All job types</SelectItem>
+                  {types.map((value) => <SelectItem key={value} value={value}>{label(value)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
 
-        {jobs.isPending && <p role="status" className="text-sm text-muted-foreground">Loading jobs…</p>}
-        {jobs.isError && <p role="alert" className="text-sm text-destructive">Could not load jobs. Try refreshing.</p>}
-        {result && (
-          <>
-            <div className="rounded-lg border bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Job</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="text-right">Logs</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.jobs.length === 0 && (
-                    <TableRow><TableCell colSpan={5}>No jobs match these filters.</TableCell></TableRow>
-                  )}
-                  {result.jobs.map((job) => (
-                    <TableRow key={job.id}>
-                      <TableCell className="min-w-56">
-                        <Link
-                          className="font-medium text-primary hover:underline"
-                          to={ROUTES.PROJECT_JOB_DETAIL(workspaceSlug, job.projectNamespace, job.id)}
-                        >
-                          {job.title || label(job.jobType)}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {label(job.jobType)}{job.prNumber ? ` · PR #${job.prNumber}` : ""}
-                          {job.branchName ? ` · ${job.branchName}` : ""}
-                        </p>
-                      </TableCell>
-                      <TableCell>{job.projectName}</TableCell>
-                      <TableCell>
-                        <Badge variant={job.status === "FAILED" ? "destructive" : "secondary"}>
-                          {label(job.status)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <time dateTime={job.createdAt}>{new Date(job.createdAt).toLocaleString()}</time>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{job.logCount ?? 0}</TableCell>
+          {jobs.isPending && <CardContent role="status" className="p-4 text-sm text-muted-foreground sm:p-6">Loading jobs…</CardContent>}
+          {jobs.isError && <CardContent role="alert" className="p-4 text-sm text-destructive sm:p-6">Could not load jobs. Try refreshing.</CardContent>}
+          {result && (
+            <>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="pl-4 sm:pl-6">Job</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Project</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead className="pr-4 text-right sm:pr-6">Logs</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground">{result.totalElements.toLocaleString()} jobs</p>
-              {(page > 0 || result.totalPages > 1) && (
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" disabled={page === 0} onClick={() => updateFilters(status, type, page - 1)}>
-                    Previous
-                  </Button>
-                  <Button variant="outline" size="sm" disabled={page + 1 >= result.totalPages} onClick={() => updateFilters(status, type, page + 1)}>
-                    Next
-                  </Button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
+                  </TableHeader>
+                  <TableBody>
+                    {result.jobs.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
+                          No jobs match these filters.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {result.jobs.map((job) => (
+                      <TableRow key={job.id}>
+                        <TableCell className="min-w-40 pl-4 sm:min-w-56 sm:pl-6">
+                          <Link
+                            className="font-medium text-primary hover:underline"
+                            to={ROUTES.PROJECT_JOB_DETAIL(workspaceSlug, job.projectNamespace, job.id)}
+                          >
+                            {job.title || label(job.jobType)}
+                          </Link>
+                          <p className="text-xs text-muted-foreground">
+                            {label(job.jobType)}{job.prNumber ? ` · PR #${job.prNumber}` : ""}
+                            {job.branchName ? ` · ${job.branchName}` : ""}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <JobStatusBadge status={job.status} />
+                        </TableCell>
+                        <TableCell>{job.projectName}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          <time dateTime={job.createdAt}>{new Date(job.createdAt).toLocaleString()}</time>
+                        </TableCell>
+                        <TableCell className="pr-4 text-right tabular-nums sm:pr-6">{job.logCount ?? 0}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+              <CardFooter className="flex-wrap justify-between gap-3 border-t p-4 sm:p-6">
+                <p className="text-sm text-muted-foreground">{result.totalElements.toLocaleString()} jobs</p>
+                {(page > 0 || result.totalPages > 1) && (
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={page === 0} onClick={() => updateFilters(status, type, page - 1)}>
+                      Previous
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={page + 1 >= result.totalPages} onClick={() => updateFilters(status, type, page + 1)}>
+                      Next
+                    </Button>
+                  </div>
+                )}
+              </CardFooter>
+            </>
+          )}
+        </Card>
       </section>
     </div>
   );
