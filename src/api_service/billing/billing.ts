@@ -66,6 +66,7 @@ export interface SubscriptionResponse {
     qaDocumentation: boolean;
     managedModels: boolean;
     paymentSyncError: string | null;
+    prepaidCredits?: boolean;
 }
 
 export interface ModelSelection { managed: boolean; modelId: string | null }
@@ -225,6 +226,15 @@ class BillingApiService extends ApiService {
             },
             true
         );
+    }
+
+    async getCreditBalance(workspaceSlug: string): Promise<{ balanceCents: number; testMode: boolean }> {
+        return this.request(`/workspaces/${workspaceSlug}/billing/credits`, {}, true);
+    }
+
+    async topUpCredits(workspaceSlug: string, successUrl: string): Promise<CheckoutSessionResponse> {
+        const params = new URLSearchParams({ successUrl });
+        return this.request(`/workspaces/${workspaceSlug}/billing/credits/checkout?${params}`, { method: 'POST' }, true);
     }
 
     // ==================== Portal ====================
