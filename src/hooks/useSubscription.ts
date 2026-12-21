@@ -142,6 +142,7 @@ export function usePaymentMethods(workspaceSlug: string | undefined): UsePayment
 
 export function formatTierName(tier: SubscriptionResponse['tier']): string {
     switch (tier) {
+        case 'PROJECT': return 'Active projects';
         case 'STARTER': return 'Starter';
         case 'PRO': return 'Pro';
         case 'PRO_PLUS': return 'Pro+';

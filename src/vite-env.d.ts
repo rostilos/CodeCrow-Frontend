@@ -13,7 +13,6 @@ interface ImportMetaEnv {
 
   // Feature flags for cloud-specific features (disabled by default for OSS)
   readonly VITE_FEATURE_BILLING?: string;
-  readonly VITE_FEATURE_CLOUD_PLANS?: string;
   readonly VITE_FEATURE_USAGE_ANALYTICS?: string;
   readonly VITE_FEATURE_ENTERPRISE?: string;
 

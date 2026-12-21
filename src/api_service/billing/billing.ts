@@ -2,7 +2,7 @@ import { ApiService } from '../api';
 
 // ==================== Types ====================
 
-export type SubscriptionTier = 'STARTER' | 'PRO' | 'PRO_PLUS';
+export type SubscriptionTier = 'PROJECT' | 'STARTER' | 'PRO' | 'PRO_PLUS';
 export type SubscriptionStatus = 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'EXPIRED' | 'TRIAL_EXPIRED';
 
 export interface PaymentMethodResponse {
@@ -61,11 +61,14 @@ export interface SubscriptionResponse {
     currentPeriodEnd: string | null;
     pendingTier: SubscriptionTier | null;
     cancelAtPeriodEnd: boolean;
-    usage: UsageResponse;
+    usage: UsageResponse | null;
     paymentMethod: PaymentMethodResponse | null;
     qaDocumentation: boolean;
     managedModels: boolean;
     paymentSyncError: string | null;
+    credits?: { included: number; used: number; reserved: number } | null;
+    paidCreditPlan?: boolean;
+    projectBilling: ProjectBilling | null;
     prepaidCredits?: boolean;
     earnedSeatBilling?: boolean;
     firstSeatPaid?: boolean;
@@ -73,7 +76,7 @@ export interface SubscriptionResponse {
 }
 
 export interface ModelSelection { managed: boolean; modelId: string | null }
-export interface ManagedModel { id: string; label: string; minimumTier: SubscriptionTier; trial: boolean }
+export interface ManagedModel { id: string; label: string; minimumTier: SubscriptionTier | null; trial: boolean }
 export interface ManagedModelsResponse {
     tier: SubscriptionTier;
     trial: boolean;
@@ -83,11 +86,18 @@ export interface ManagedModelsResponse {
     qaDocumentation: boolean;
 }
 
+export interface ProjectBilling {
+    month: string;
+    threshold: number;
+    priceCents: number;
+    packCredits: number;
+    projects: { id: number; name: string; prs: number }[];
+    orders: { reference: string; month: string | null; units: number; paid: boolean }[];
+}
+
 export interface CreateCheckoutRequest {
-    tier: SubscriptionTier;
-    successUrl?: string;
-    cancelUrl?: string;
-    acceptUsageBilling?: boolean;
+    reference: string;
+    successUrl: string;
 }
 
 export interface CheckoutSessionResponse {
@@ -97,26 +107,6 @@ export interface CheckoutSessionResponse {
 
 export interface PortalSessionResponse {
     url: string;
-}
-
-export interface ChangePlanRequest {
-    newTier: SubscriptionTier;
-    prorate: boolean;
-}
-
-export interface LineItemPreview {
-    description: string;
-    amount: number;
-    quantity: number;
-}
-
-export interface PlanChangePreviewResponse {
-    currentTier: string;
-    newTier: string;
-    proratedAmount: number;
-    currency: string;
-    effectiveDate: string;
-    lineItems: LineItemPreview[];
 }
 
 export interface CancelSubscriptionRequest {
@@ -168,23 +158,6 @@ export interface InvoiceListResponse {
     startingAfter: string | null;
 }
 
-export interface PlanInfo {
-    id: SubscriptionTier;
-    name: string;
-    description: string;
-    priceMonthly: number;
-    currency: string;
-    includedManagedPrs: number;
-    overageCents: number;
-    qaDocumentation: boolean;
-    managedModels: boolean;
-    features: string[];
-}
-
-export interface PlansResponse {
-    plans: PlanInfo[];
-}
-
 // ==================== Service ====================
 
 class BillingApiService extends ApiService {
@@ -221,6 +194,12 @@ class BillingApiService extends ApiService {
 
     // ==================== Checkout ====================
 
+    async activate(workspaceSlug: string): Promise<SubscriptionResponse> {
+        return this.request(`/workspaces/${workspaceSlug}/billing/activate`, {
+            method: 'POST', body: JSON.stringify({ acceptProjectFee: true }),
+        }, true);
+    }
+
     async createCheckout(workspaceSlug: string, request: CreateCheckoutRequest): Promise<CheckoutSessionResponse> {
         return this.request<CheckoutSessionResponse>(
             `/workspaces/${workspaceSlug}/billing/checkout`,
@@ -232,7 +211,7 @@ class BillingApiService extends ApiService {
         );
     }
 
-    async getCreditBalance(workspaceSlug: string): Promise<{ balanceCents: number; testMode: boolean }> {
+    async getCreditBalance(workspaceSlug: string): Promise<{ balanceCents: number; testMode: boolean } | NonNullable<SubscriptionResponse['credits']>> {
         return this.request(`/workspaces/${workspaceSlug}/billing/credits`, {}, true);
     }
 
@@ -248,30 +227,6 @@ class BillingApiService extends ApiService {
         return this.request<PortalSessionResponse>(
             `/workspaces/${workspaceSlug}/billing/portal${params}`,
             { method: 'POST' },
-            true
-        );
-    }
-
-    // ==================== Plan Changes ====================
-
-    async previewPlanChange(workspaceSlug: string, newTier: SubscriptionTier): Promise<PlanChangePreviewResponse> {
-        return this.request<PlanChangePreviewResponse>(
-            `/workspaces/${workspaceSlug}/billing/plan/preview`,
-            {
-                method: 'POST',
-                body: JSON.stringify({ newTier, prorate: false }),
-            },
-            true
-        );
-    }
-
-    async changePlan(workspaceSlug: string, request: ChangePlanRequest): Promise<SubscriptionResponse> {
-        return this.request<SubscriptionResponse>(
-            `/workspaces/${workspaceSlug}/billing/plan/change`,
-            {
-                method: 'POST',
-                body: JSON.stringify(request),
-            },
             true
         );
     }
@@ -359,20 +314,10 @@ class BillingApiService extends ApiService {
         );
     }
 
-    // ==================== Plans ====================
-
-    async getPlans(workspaceSlug: string): Promise<PlansResponse> {
-        return this.request<PlansResponse>(
-            `/workspaces/${workspaceSlug}/billing/plans`,
-            { method: 'GET' },
-            true
-        );
-    }
-
     // ==================== Usage ====================
 
-    async getUsage(workspaceSlug: string): Promise<UsageResponse> {
-        return this.request<UsageResponse>(
+    async getUsage(workspaceSlug: string): Promise<ProjectBilling | UsageResponse | NonNullable<SubscriptionResponse['credits']>> {
+        return this.request<ProjectBilling | UsageResponse | NonNullable<SubscriptionResponse['credits']>>(
             `/workspaces/${workspaceSlug}/billing/usage`,
             { method: 'GET' },
             true

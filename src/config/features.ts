@@ -6,22 +6,15 @@
  *
  * Usage in .env:
  *   VITE_FEATURE_BILLING=true
- *   VITE_FEATURE_CLOUD_PLANS=true
  *   VITE_FEATURE_USAGE_ANALYTICS=true
  */
 
 export const FEATURES = {
   /**
-   * Billing & Subscription management
-   * Enables: Billing page, subscription plans, payment methods, invoices
+   * Workspace billing
+   * Enables: Project fees, credits and payment history
    */
   BILLING: import.meta.env.VITE_FEATURE_BILLING === "true",
-
-  /**
-   * Cloud subscription plans (Starter, Pro, Pro+)
-   * Enables: Plan selection, upgrades, downgrades
-   */
-  CLOUD_PLANS: import.meta.env.VITE_FEATURE_CLOUD_PLANS === "true",
 
   /**
    * Usage analytics and limits
@@ -63,7 +56,6 @@ export function isFeatureEnabled(feature: keyof typeof FEATURES): boolean {
 export function hasCloudFeatures(): boolean {
   return (
     FEATURES.BILLING ||
-    FEATURES.CLOUD_PLANS ||
     FEATURES.USAGE_ANALYTICS ||
     FEATURES.ENTERPRISE
   );

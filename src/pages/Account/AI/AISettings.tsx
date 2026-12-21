@@ -917,7 +917,7 @@ export default function AISettings() {
 
         <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
           {FEATURES.BILLING && currentWorkspace && <CloudModelSettings key={currentWorkspace.slug} slug={currentWorkspace.slug} />}
-          {FEATURES.BILLING && <div><h2 className="text-xl font-semibold">Your API-key connections</h2><p className="mt-1 text-muted-foreground">Bring your own key on any plan. Platform models are selected above and do not appear in this list.</p></div>}
+          {FEATURES.BILLING && <div><h2 className="text-xl font-semibold">Your API-key connections</h2><p className="mt-1 text-muted-foreground">Your provider bills you directly for calls made with your key. Select managed models above.</p></div>}
           <div className="space-y-6">
             <div className="space-y-6">
               {connections.length > 0 && (

@@ -15,8 +15,8 @@ export function CloudSubscriptionNotice() {
   return <div className="border-b border-primary/20 bg-primary/5 px-4 py-3" role="status">
     <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-semibold">Activate your workspace to start AI reviews</p>
-        <p className="text-sm text-muted-foreground">{isWorkspaceOwner() ? 'Choose Starter with your own key, or Pro / Pro+ with CodeCrow models. Add a card at checkout.' : 'Your workspace owner needs to activate a subscription, including when using your own API key.'}</p></div>
-      {isWorkspaceOwner() && <Button asChild size="sm"><Link to={`/dashboard/${slug}/billing`}>Set up subscription</Link></Button>}
+        <p className="text-sm text-muted-foreground">{isWorkspaceOwner() ? 'Pay $10 per project with 3 or more distinct PRs reviewed in a UTC month. Use your own API key or buy shared AI credits.' : 'Ask your workspace owner to activate billing for reviews.'}</p></div>
+      {isWorkspaceOwner() && <Button asChild size="sm"><Link to={`/dashboard/${slug}/billing`}>Open billing</Link></Button>}
     </div>
   </div>;
 }

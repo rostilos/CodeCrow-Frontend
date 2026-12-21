@@ -20,6 +20,7 @@ export const CROSS_LINKS = {
   // ── App (static content @ codecrow.app) ───────────────
   home: DOMAINS.app,
   docs: `${DOMAINS.app}/docs`,
+  pricing: `${DOMAINS.app}/pricing`,
   docsGettingStarted: `${DOMAINS.app}/docs/getting-started`,
   blog: `${DOMAINS.app}/blog`,
 
