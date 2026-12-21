@@ -67,6 +67,9 @@ export interface SubscriptionResponse {
     managedModels: boolean;
     paymentSyncError: string | null;
     prepaidCredits?: boolean;
+    earnedSeatBilling?: boolean;
+    firstSeatPaid?: boolean;
+    trialUsed?: boolean;
 }
 
 export interface ModelSelection { managed: boolean; modelId: string | null }
@@ -84,6 +87,7 @@ export interface CreateCheckoutRequest {
     tier: SubscriptionTier;
     successUrl?: string;
     cancelUrl?: string;
+    acceptUsageBilling?: boolean;
 }
 
 export interface CheckoutSessionResponse {

@@ -31,8 +31,9 @@ function BillingPanel({ slug }: { slug: string }) {
   const location = useLocation();
   const pricing = location.pathname.endsWith('/pricing');
   const prepaid = subscription.data?.prepaidCredits === true;
+  const earned = subscription.data?.earnedSeatBilling === true;
   const methods = useQuery({ queryKey: ['billing-methods', slug], queryFn: () => billingApi.listPaymentMethods(slug),
-    enabled: subscription.isSuccess && !prepaid });
+    enabled: subscription.isSuccess && !prepaid && !earned });
   const credits = useQuery({ queryKey: ['billing-credits', slug], queryFn: () => billingApi.getCreditBalance(slug),
     enabled: prepaid, refetchInterval: 30000 });
   const confirmed = useRef(false);
@@ -45,7 +46,7 @@ function BillingPanel({ slug }: { slug: string }) {
     setBusy(true); setError(null); setNotice(null);
     try {
       await action();
-      await Promise.all([subscription.refetch(), prepaid ? credits.refetch() : methods.refetch(), client.invalidateQueries({ queryKey: ['managed-models', slug] })]);
+      await Promise.all([subscription.refetch(), prepaid ? credits.refetch() : !earned && methods.refetch(), client.invalidateQueries({ queryKey: ['managed-models', slug] })]);
       if (success) setNotice(success);
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
@@ -67,8 +68,12 @@ function BillingPanel({ slug }: { slug: string }) {
   const billingUrl = `${window.location.origin}/dashboard/${slug}/billing`;
   const card = methods.data?.find(method => method.isDefault) ?? methods.data?.[0];
 
+  const firstSeatDue = earned && sub.status === 'PAST_DUE' && !sub.firstSeatPaid;
+  const currentPlan = plans.data?.plans.find(plan => plan.id === sub.tier);
+  const usageTerms = 'The first developer to reach four distinct reviewed PRs in one project triggers checkout. Pay for that seat once. Creem automatically charges the saved card for remaining seats and overages at each monthly close. Balances under $1 carry forward. Taxes may apply.';
+
   async function choosePlan(plan: PlanInfo) {
-    if (sub.active || sub.status === 'PAST_DUE') {
+    if (sub.active || (sub.status === 'PAST_DUE' && !firstSeatDue)) {
       await act(async () => {
         const preview = await billingApi.previewPlanChange(slug, plan.id);
         setConfirmation({ plan, date: preview.effectiveDate });
@@ -76,7 +81,7 @@ function BillingPanel({ slug }: { slug: string }) {
     } else {
       await act(async () => {
         const checkout = await billingApi.createCheckout(slug, {
-          tier: plan.id, successUrl: billingUrl + '?checkout=complete', cancelUrl: billingUrl,
+          tier: plan.id, acceptUsageBilling: earned, successUrl: billingUrl + '?checkout=complete', cancelUrl: billingUrl,
         });
         window.location.assign(checkout.url);
       });
@@ -86,7 +91,7 @@ function BillingPanel({ slug }: { slug: string }) {
   return <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 space-y-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">Workspace billing</p><h1 className="text-3xl font-bold tracking-tight">{pricing ? "Find the right plan for your team" : "Plan & billing"}</h1>
-        <p className="text-muted-foreground">{prepaid ? 'Your plan and prepaid usage credits.' : 'One monthly invoice for your workspace.'}</p></div>
+        <p className="text-muted-foreground">{prepaid ? 'Your plan and prepaid usage credits.' : earned ? 'Monthly usage by developer and project.' : 'One monthly invoice for your workspace.'}</p></div>
       <Button variant="outline" disabled={busy} onClick={() => act(() => billingApi.sync(slug), 'Payment status refreshed.')}>
         {busy ? 'Working…' : 'Refresh payment status'}
       </Button>
@@ -112,10 +117,10 @@ function BillingPanel({ slug }: { slug: string }) {
         </div><Badge variant={sub.active ? 'default' : 'outline'}>{sub.active ? 'Active' : 'Reviews paused'}</Badge></div>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{sub.active
           ? trial ? `Your trial ends ${formatDate(sub.trialEndsAt)}. Only the approved trial model is available. ${prepaid ? 'Paid credit funding starts after the trial.' : 'Monthly usage billing starts after the trial.'}` : `Billing period: ${formatDate(sub.currentPeriodStart)} – ${formatDate(sub.currentPeriodEnd)}.`
-          : sub.status === 'PAST_DUE' ? 'Update your payment method and settle the outstanding invoice to restore AI reviews.' : 'An active subscription is required for AI reviews, including when you bring your own API key. Choose a plan, add a card at checkout, then select your AI source.'}</p>
+          : firstSeatDue ? 'Your first project seat is due. Complete checkout below to resume reviews.' : earned && sub.status === 'PAST_DUE' ? 'Your monthly payment needs attention. Contact billing support before retrying.' : sub.status === 'PAST_DUE' ? 'Update your payment method and settle the outstanding invoice to restore AI reviews.' : earned ? 'Choose a plan to enable reviews. No card or payment is required to start.' : 'An active subscription is required for AI reviews, including when you bring your own API key. Choose a plan, add a card at checkout, then select your AI source.'}</p>
       </CardHeader>
       <CardContent className="p-6 sm:p-8 space-y-6">
-        {!sub.active && sub.status !== 'PAST_DUE' && <ol className="grid gap-4 sm:grid-cols-3">{['Choose your plan', 'Add a card at secure checkout', 'Choose platform models or your own key'].map((step, i) => <li key={step} className="flex gap-3 text-sm"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">{i + 1}</span><span>{step}</span></li>)}</ol>}
+        {!earned && !sub.active && sub.status !== 'PAST_DUE' && <ol className="grid gap-4 sm:grid-cols-3">{['Choose your plan', 'Add a card at secure checkout', 'Choose platform models or your own key'].map((step, i) => <li key={step} className="flex gap-3 text-sm"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">{i + 1}</span><span>{step}</span></li>)}</ol>}
         {sub.pendingTier && <p className="text-sm">Next plan: {formatTierName(sub.pendingTier)}, starting {formatDate(sub.currentPeriodEnd)}.</p>}
         {sub.cancelAtPeriodEnd && <p className="text-sm">Cancellation scheduled. Access ends {formatDate(sub.currentPeriodEnd)}.</p>}
         <div className="flex flex-wrap gap-3">
@@ -136,33 +141,41 @@ function BillingPanel({ slug }: { slug: string }) {
           window.location.assign(checkout.url);
         })}>Add credits</Button>}
     </CardContent></Card>}
-    <Card id="payment"><CardHeader><CardTitle className="flex items-center gap-2"><CreditCard className="h-5 w-5 text-primary" />Payment method</CardTitle><CardDescription>Card details are handled securely by our payment provider.</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-4">
+    {earned ? <Card id="payment"><CardHeader><CardTitle>{firstSeatDue ? 'Pay for your first active developer' : 'Usage billing'}</CardTitle>
+      <CardDescription>{sub.firstSeatPaid ? 'Creem collects your monthly usage automatically. You can download receipts in the billing portal.' : usageTerms}</CardDescription>
+    </CardHeader><CardContent>
+      {firstSeatDue && currentPlan && <Button disabled={busy} onClick={() => choosePlan(currentPlan)}>Pay {formatCurrency(currentPlan.priceMonthly)} and enable monthly billing</Button>}
+      {sub.firstSeatPaid && <Button disabled={busy} variant="outline" onClick={() => act(async () => {
+        const portal = await billingApi.createPortal(slug, billingUrl);
+        window.location.assign(portal.url);
+      })}>Open billing portal</Button>}
+    </CardContent></Card> : <Card id="payment"><CardHeader><CardTitle className="flex items-center gap-2"><CreditCard className="h-5 w-5 text-primary" />Payment method</CardTitle><CardDescription>Card details are handled securely by our payment provider.</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-4">
       <p className="text-sm">{prepaid ? 'View invoices and manage your card in the billing portal.' : methods.isPending ? 'Loading payment method…' : methods.isError ? 'Payment method could not be loaded.' : card ? `${card.brand.toUpperCase()} •••• ${card.last4} · Expires ${card.expMonth}/${card.expYear}` : 'No saved card. Add a payment method to activate or maintain your subscription.'}</p>
       {!prepaid && methods.isError && <Button variant="outline" onClick={() => methods.refetch()}>Retry</Button>}
       {(sub.active || sub.status === 'PAST_DUE' || (prepaid && sub.status === 'CANCELED')) && <Button variant="outline" disabled={busy} onClick={() => act(async () => { const portal = await billingApi.createPortal(slug, billingUrl); window.location.assign(portal.url); })}>{prepaid ? 'Open billing portal' : card ? 'Manage payment method' : 'Add payment method'}</Button>}
-    </CardContent></Card>
+    </CardContent></Card>}
     </>}
 
     {pricing && <>
     <p className="max-w-3xl text-muted-foreground">{prepaid
       ? 'Your monthly plan adds its USD price to your usage credit balance. Seat and overage costs use those credits, and unused credits carry forward.'
-      : 'Pay for developers who are active in each project. All prices are in USD. Add a card at checkout to enable reviews.'}</p>
+      : earned ? usageTerms : 'Pay for developers who are active in each project. All prices are in USD. Add a card at checkout to enable reviews.'}</p>
     {plans.isPending && <p role="status">Loading plans…</p>}
     <div className="grid gap-4 md:grid-cols-3">
-      {plans.data?.plans.map(plan => <Card key={plan.id} className={`relative flex flex-col overflow-hidden shadow-sm ${plan.id === "PRO" ? "border-primary ring-1 ring-primary" : ""}`}><CardHeader className="space-y-3"><div className="flex items-center justify-between"><CardTitle>{plan.name}</CardTitle>{plan.id === "PRO" && <Badge>14-day trial</Badge>}</div>
+      {plans.data?.plans.map(plan => <Card key={plan.id} className={`relative flex flex-col overflow-hidden shadow-sm ${plan.id === "PRO" ? "border-primary ring-1 ring-primary" : ""}`}><CardHeader className="space-y-3"><div className="flex items-center justify-between"><CardTitle>{plan.name}</CardTitle>{plan.id === "PRO" && !sub.trialUsed && <Badge>14-day trial</Badge>}</div>
         <CardDescription>{prepaid ? `${formatCurrency(plan.priceMonthly)} in monthly usage credits` : plan.description}</CardDescription></CardHeader><CardContent className="flex flex-1 flex-col gap-5">
         <p className="text-4xl font-semibold tracking-tight">{formatCurrency(plan.priceMonthly)}<span className="mt-2 block text-xs font-normal tracking-normal text-muted-foreground">{prepaid ? 'per workspace · per month' : 'per active developer · per project · per month'}</span></p>
         <ul className="space-y-3 text-sm">{plan.features.map(feature => <li className="flex gap-2" key={feature}><Check className="h-4 w-4 shrink-0 text-primary" />{feature}</li>)}</ul>
         {plan.managedModels && <p className="text-sm">{formatCurrency(plan.overageCents)} per managed PR above 60 per developer and project. Any project-specific rate is shown in your billing usage breakdown.</p>}
-        {plan.id === 'PRO' && <p className="text-sm">First Pro subscription: 14 days free on the approved DeepSeek trial model. A credit card is required. {prepaid ? 'Monthly payment and credit funding begin when the trial ends.' : 'Paid monthly usage begins when the trial ends.'}</p>}
-        <Button className="mt-auto w-full" disabled={busy || (sub.active && sub.tier === plan.id && !sub.pendingTier)} onClick={() => choosePlan(plan)}>
-          {sub.active && sub.tier === plan.id && !sub.pendingTier ? 'Current plan' : sub.active ? `${prepaid ? "Change to" : "Schedule"} ${plan.name}` : plan.id === "PRO" ? "Choose Pro · add a card" : `Choose ${plan.name} · add a card`}
+        {plan.id === 'PRO' && !sub.trialUsed && <p className="text-sm">Your first Pro term includes 14 days free on the approved DeepSeek trial model. {earned ? 'No card required.' : 'A credit card is required.'} {prepaid ? 'Monthly payment and credit funding begin when the trial ends.' : 'Paid monthly usage begins when the trial ends.'}</p>}
+        <Button className="mt-auto w-full" disabled={busy || (earned && sub.status === 'PAST_DUE') || (sub.active && sub.tier === plan.id && !sub.pendingTier)} onClick={() => choosePlan(plan)}>
+          {sub.active && sub.tier === plan.id && !sub.pendingTier ? 'Current plan' : sub.active ? `${prepaid ? "Change to" : "Schedule"} ${plan.name}` : earned ? (sub.status === 'PAST_DUE' ? 'Payment required' : `Start ${plan.name} without a card`) : plan.id === "PRO" ? "Choose Pro · add a card" : `Choose ${plan.name} · add a card`}
         </Button>
       </CardContent></Card>)}
     </div>
     {plans.isError && <p role="alert">Plans could not be loaded. <Button variant="link" onClick={() => plans.refetch()}>Retry</Button></p>}
 
-    {!prepaid && <PricingDetails plans={plans.data?.plans ?? []} />}
+    {!prepaid && <PricingDetails earned={earned} plans={plans.data?.plans ?? []} />}
     </>}
     {!pricing && <>
     <Card><CardHeader><CardTitle>Usage this period</CardTitle><CardDescription>
@@ -180,7 +193,7 @@ function BillingPanel({ slug }: { slug: string }) {
       {sub.usage.projects.map(project => <ProjectUsageTable key={project.projectId} project={project} trial={trial} />)}
     </CardContent></Card>
 
-    <InvoiceHistory slug={slug} prepaid={prepaid} />
+    <InvoiceHistory slug={slug} prepaid={prepaid} earned={earned} />
 
     </>}
 
@@ -220,16 +233,16 @@ function ProjectUsageTable({ project, trial }: { project: ProjectUsage; trial: b
   </div>;
 }
 
-function InvoiceHistory({ slug, prepaid }: { slug: string; prepaid: boolean }) {
+function InvoiceHistory({ slug, prepaid, earned }: { slug: string; prepaid: boolean; earned: boolean }) {
   const delivery = useQuery({ queryKey: ['invoice-delivery', slug], queryFn: () => billingApi.invoiceDelivery(slug), refetchInterval: 30000 });
   const [cursor, setCursor] = useState<string | undefined>();
   const invoices = useQuery({ queryKey: ['billing-invoices', slug, cursor],
     queryFn: () => billingApi.listInvoices(slug, 10, cursor) });
-  return <Card><CardHeader><CardTitle>Invoices and discounts</CardTitle><CardDescription>
-    {prepaid ? 'Subscription payments and credit purchases. Download receipts in the billing portal.'
+  return <Card><CardHeader><CardTitle>{earned ? 'Payment history' : 'Invoices and discounts'}</CardTitle><CardDescription>
+    {earned ? 'First seat and monthly usage payments. Download receipts in the billing portal.' : prepaid ? 'Subscription payments and credit purchases. Download receipts in the billing portal.'
       : 'Original charges, applied offers and final totals. Enter a promotion code at checkout or contact billing support to apply an offer.'}
   </CardDescription></CardHeader><CardContent className="space-y-4">
-    {delivery.data && !delivery.data.enabled && <Alert variant="destructive"><AlertDescription>Invoice emails are paused because email delivery is disabled. Contact your CodeCrow administrator. {prepaid ? 'Download receipts in the billing portal.' : 'You can still open and download invoices below.'}</AlertDescription></Alert>}
+    {delivery.data && !delivery.data.enabled && <Alert variant="destructive"><AlertDescription>Invoice emails are paused because email delivery is disabled. Contact your CodeCrow administrator. {prepaid || earned ? 'Download receipts in the billing portal.' : 'You can still open and download invoices below.'}</AlertDescription></Alert>}
     {delivery.isError && <p role="status" className="text-sm text-muted-foreground">Email delivery status is unavailable. <Button variant="link" onClick={() => delivery.refetch()}>Retry</Button></p>}
     {invoices.isPending && <p role="status">Loading invoices…</p>}
     {invoices.isError && <p role="alert">{message(invoices.error)} <Button variant="link" onClick={() => invoices.refetch()}>Retry</Button></p>}
@@ -257,7 +270,7 @@ function InvoiceHistory({ slug, prepaid }: { slug: string; prepaid: boolean }) {
   </CardContent></Card>;
 }
 
-function PricingDetails({ plans }: { plans: PlanInfo[] }) {
+function PricingDetails({ plans, earned }: { earned: boolean; plans: PlanInfo[] }) {
   return <div className="space-y-6">
     <Card><CardHeader><CardTitle>How your monthly bill is calculated</CardTitle><CardDescription>Workspace members are free to invite. Billing follows reviewed PR authors within each project.</CardDescription></CardHeader>
       <CardContent className="grid gap-6 md:grid-cols-3">{[
@@ -274,9 +287,9 @@ function PricingDetails({ plans }: { plans: PlanInfo[] }) {
       </div>)}</div><p className="mt-4 text-sm text-muted-foreground">A project-specific overage rate, if configured, replaces the plan’s standard rate. Your Billing overview shows that rate and the reason.</p>
     </CardContent></Card>
     <Card><CardHeader><CardTitle>Before you subscribe</CardTitle></CardHeader><CardContent className="grid gap-6 sm:grid-cols-2 text-sm leading-relaxed">
-      <div><h3 className="font-semibold mb-2">Trial and card</h3><p className="text-muted-foreground">Your first Pro subscription includes 14 days free on the approved DeepSeek trial model. A card is required. Monthly usage billing begins after the trial; cancel before it ends if you do not want to continue. Starter and Pro+ do not include this trial.</p></div>
+      <div><h3 className="font-semibold mb-2">Trial and card</h3><p className="text-muted-foreground">Your first Pro subscription includes 14 days free on the approved DeepSeek trial model. {earned ? 'No card is required to start.' : 'A card is required.'} Monthly usage billing begins after the trial. Cancel before it ends if you do not want to continue. Starter and Pro+ do not include this trial.</p></div>
       <div><h3 className="font-semibold mb-2">Features and AI sources</h3><p className="text-muted-foreground">Starter uses your own API keys and excludes QA documentation. Pro and Pro+ support both platform models and your own keys, and include QA documentation. Custom rules and incremental branch status are available on every plan.</p></div>
-      <div><h3 className="font-semibold mb-2">Offers, taxes and invoices</h3><p className="text-muted-foreground">Enter a promotion code at checkout. Percentage offers, including 100% coverage, reduce the invoice total while original charges stay visible. Offers can run for 6 or 12 months; trial time can overlap that period. Taxes, credits and balances are finalized on your monthly invoice, sent to the workspace owner when email delivery is available.</p></div>
+      {!earned && <div><h3 className="font-semibold mb-2">Offers, taxes and invoices</h3><p className="text-muted-foreground">Enter a promotion code at checkout. Percentage offers, including 100% coverage, reduce the invoice total while original charges stay visible. Offers can run for 6 or 12 months; trial time can overlap that period. Taxes, credits and balances are finalized on your monthly invoice, sent to the workspace owner when email delivery is available.</p></div>}
       <div><h3 className="font-semibold mb-2">Changing or canceling</h3><p className="text-muted-foreground">Plan changes take effect at the next monthly boundary without changing current-period charges. Cancellation keeps access until the period ends. Usage already incurred remains payable. Moving to Starter requires your projects to use your own API keys.</p></div>
     </CardContent></Card>
   </div>;
