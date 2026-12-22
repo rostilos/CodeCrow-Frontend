@@ -19,9 +19,10 @@ export function Invoices({ slug, project, history, checkout, busy }: {
             {order.month ? order.month.slice(0, 7) + ' · ' + order.units + (order.units === 1 ? ' active project' : ' active projects')
               : (project.packCredits * order.units).toLocaleString() + ' AI credits'}
           </span>
-          <div className="flex items-center gap-5">
-            <strong className="tabular-nums">{formatCurrency(order.units * project.priceCents)}</strong>
-            {order.paid ? <span className="w-20 text-center font-medium text-success">Paid</span>
+          <div className="flex flex-wrap items-center gap-3">
+            {order.discountCents > 0 && <span className="text-muted-foreground">{formatCurrency(order.discountCents)} off</span>}
+            <strong className="tabular-nums">{formatCurrency(order.units * project.priceCents - (order.discountCents ?? 0))}</strong>
+            {order.paid ? <span className="w-20 text-center font-medium text-success">{order.direct ? 'Redeemed' : 'Paid'}</span>
               : <Button size="sm" className="w-20" disabled={busy} onClick={() => checkout(order.reference)}>Pay bill</Button>}
           </div>
         </div>)}

@@ -5,6 +5,7 @@ import { CROSS_LINKS } from '@/lib/domains';
 import type { ProjectBilling, SubscriptionResponse } from '@/api_service/billing';
 import { formatCurrency } from '@/hooks/useSubscription';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { qualifyingProjects } from './usage';
 
@@ -12,10 +13,12 @@ const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
 type Balance = NonNullable<SubscriptionResponse['credits']>;
 type Props = {
   slug: string; active: boolean; data: ProjectBilling; balance: Balance;
+  redeem: (code: string, bill: string | undefined, onSuccess: () => void) => void;
   activate: () => void; checkout: (reference: string) => void; busy: boolean;
 };
 
-export function WorkspaceCreditPanel({ slug, active, data, balance, activate, checkout, busy }: Props) {
+export function WorkspaceCreditPanel({ slug, active, data, balance, activate, checkout, redeem, busy }: Props) {
+  const [redeemed, setRedeemed] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const { priceCents, packCredits, threshold, projects } = data;
   const price = formatCurrency(priceCents);
@@ -63,6 +66,34 @@ export function WorkspaceCreditPanel({ slug, active, data, balance, activate, ch
         </Button>
       </CreditBalance>}
     </div>
+    {active && <Card data-nr-block="">
+      <CardHeader>
+        <CardTitle>Discount code</CardTitle>
+        <CardDescription>Redeem a 100% code here for free credits or an unpaid bill. Enter partial discounts at Creem checkout.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form className="flex flex-wrap gap-3" onChange={() => setRedeemed(false)} onSubmit={event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const fields = new FormData(form);
+          const code = String(fields.get('code')).trim();
+          if (code && !busy) redeem(code, String(fields.get('bill')) || undefined, () => {
+            form.reset();
+            setRedeemed(true);
+          });
+        }}>
+          <Input name="code" aria-label="Discount code" placeholder="Enter 100% code" autoComplete="off"
+            className="min-w-0 flex-1 basis-48" required maxLength={64} disabled={busy} />
+          <select name="bill" aria-label="Apply discount to" disabled={busy} className="rounded-md border bg-background px-3 py-2 text-sm">
+            <option value="">AI credits</option>
+            {data.orders.filter(order => order.month && !order.paid).map(order =>
+              <option key={order.reference} value={order.reference}>Project bill · {order.reference} · {formatCurrency(order.units * priceCents)}</option>)}
+          </select>
+          <Button type="submit" disabled={busy}>Redeem code</Button>
+        </form>
+        {redeemed && <p role="status" className="mt-3 text-sm text-success">Code redeemed. View the entry under Invoices.</p>}
+      </CardContent>
+    </Card>}
     <MonthlyStatement slug={slug} current={month} />
   </>;
 }
@@ -108,7 +139,7 @@ export function CreditBalance({ balance, children }: { balance: Balance; childre
         <CardDescription>Managed AI reserves credits until the cost is confirmed. Unused credits carry over.
           Your own API key uses no credits.</CardDescription>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-          <span className="text-muted-foreground">{number.format(included)} purchased</span>
+          <span className="text-muted-foreground">{number.format(included)} received</span>
           {children}
         </div>
       </>}

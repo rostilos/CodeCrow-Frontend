@@ -85,8 +85,9 @@ function Report({ data, current }: { data: MonthlyUsage; current: boolean }) {
     </dl>
     <div className="space-y-1">
       {(!current || order) && <p className="font-medium">
-        {order ? (order.paid ? 'Paid' : 'Amount due') : 'Qualifying project fees'}
-        {' · '}{formatCurrency(billable * data.priceCents)} · {billable} billable {billable === 1 ? 'project' : 'projects'}
+        {order ? (order.direct ? 'Redeemed' : order.paid ? 'Paid' : 'Amount due') : 'Qualifying project fees'}
+        {' · '}{formatCurrency(billable * data.priceCents - (order?.discountCents ?? 0))} · {billable} billable {billable === 1 ? 'project' : 'projects'}
+        {!!order?.discountCents && <> · {formatCurrency(order.discountCents)} off</>}
       </p>}
       <p className="text-muted-foreground">{data.activatedAt
         ? <>Only distinct PRs reviewed since billing started on {data.activatedAt.slice(0, 16).replace('T', ' ')} UTC count toward project fees.</>

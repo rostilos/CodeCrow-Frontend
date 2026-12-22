@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { LogOut, Shield, User } from "lucide-react";
+import { LogOut, Shield, TicketPercent, User } from "lucide-react";
 import { authUtils } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useSiteAdmin } from "@/hooks/useSiteAdmin";
@@ -66,6 +66,12 @@ export function AccountMenu({ settingsUrl }: { settingsUrl?: string }) {
               Cloud AI spend
             </DropdownMenuItem>
           </>
+        )}
+        {settingsUrl && FEATURES.BILLING && isSiteAdmin && (
+          <DropdownMenuItem onClick={() => navigate("/admin/cloud/discounts")}>
+            <TicketPercent className="mr-2 h-4 w-4" />
+            Discount codes
+          </DropdownMenuItem>
         )}
         {settingsUrl && FEATURES.INSTANCE_ADMIN && isSiteAdmin && (
           <>

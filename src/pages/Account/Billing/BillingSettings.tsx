@@ -64,7 +64,7 @@ function BillingPanel({ slug }: { slug: string }) {
   });
   const { projectBilling: project, usage } = sub;
   const unpaid = project?.orders.filter(order => order.month && !order.paid).length ?? 0;
-  const hasPayments = !project || project.orders.some(order => order.paid);
+  const hasPayments = !project || project.orders.some(order => order.paid && !order.direct);
   const canCancel = !sub.trialEndsAt && sub.status !== 'CANCELED';
 
   return <div className="app-page">
@@ -90,6 +90,10 @@ function BillingPanel({ slug }: { slug: string }) {
       <TabsContent value="usage" forceMount className="mt-5 space-y-5 data-[state=inactive]:hidden">
         {project && sub.credits ? (
           <WorkspaceCreditPanel slug={slug} active={sub.active} data={project} balance={sub.credits}
+            redeem={(code, bill, onSuccess) => act(async () => {
+              await billingApi.redeem(slug, code, bill);
+              onSuccess();
+            })}
             activate={() => act(() => billingApi.activate(slug))} checkout={checkout} busy={busy} />
         ) : <>
           <Card>

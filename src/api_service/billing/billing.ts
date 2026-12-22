@@ -92,7 +92,7 @@ export interface ProjectBilling {
     priceCents: number;
     packCredits: number;
     projects: { id: number; name: string; prs: number }[];
-    orders: { reference: string; month: string | null; units: number; paid: boolean }[];
+    orders: { reference: string; month: string | null; units: number; paid: boolean; discountCents: number; direct: boolean }[];
 }
 
 export interface UsageTotals {
@@ -226,6 +226,12 @@ class BillingApiService extends ApiService {
     async activate(workspaceSlug: string): Promise<SubscriptionResponse> {
         return this.request(`/workspaces/${workspaceSlug}/billing/activate`, {
             method: 'POST', body: JSON.stringify({ acceptProjectFee: true }),
+        }, true);
+    }
+
+    async redeem(workspaceSlug: string, code: string, billReference?: string): Promise<SubscriptionResponse> {
+        return this.request(`/workspaces/${workspaceSlug}/billing/redeem`, {
+            method: 'POST', body: JSON.stringify({ code, billReference }),
         }, true);
     }
 
