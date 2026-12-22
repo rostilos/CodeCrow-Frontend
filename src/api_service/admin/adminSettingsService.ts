@@ -1,6 +1,7 @@
 import { ApiService } from "../api";
 import { getApiUrl } from "@/config/api";
 import type {
+  CloudUsage,
   ConfigurationStatus,
   PublicSiteConfig,
   SettingsMap,
@@ -16,6 +17,16 @@ import type {
  *   PUT  /admin/settings/{group}      → SettingsMap (updated, masked)
  */
 class AdminSettingsService extends ApiService {
+  getCloudUsage(month: string) {
+    const start = new Date(month + "-01T00:00:00Z");
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const params = new URLSearchParams({
+      from: start.toISOString(), to: end.toISOString(), managedOnly: "true",
+    });
+    return this.request<CloudUsage[]>(`/admin/cloud/usage?${params}`, {}, true);
+  }
+
   /**
    * Fetch the overall configuration status — which groups are configured,
    * and whether the minimum required setup is complete.

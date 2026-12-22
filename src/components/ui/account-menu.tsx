@@ -58,6 +58,15 @@ export function AccountMenu({ settingsUrl }: { settingsUrl?: string }) {
           <p className="text-sm font-medium">{getDisplayName(user?.username)}</p>
           <p className="text-xs text-muted-foreground">{user?.email}</p>
         </div>
+        {settingsUrl && FEATURES.USAGE_ANALYTICS && isSiteAdmin && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate("/admin/cloud/usage")}>
+              <Shield className="mr-2 h-4 w-4" />
+              Cloud AI spend
+            </DropdownMenuItem>
+          </>
+        )}
         {settingsUrl && FEATURES.INSTANCE_ADMIN && isSiteAdmin && (
           <>
             <DropdownMenuSeparator />

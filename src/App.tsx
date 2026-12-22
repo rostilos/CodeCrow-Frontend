@@ -130,7 +130,9 @@ const QualityGatesPage = lazy(
 const PublicSharePreview = lazy(() => import("./pages/PublicSharePreview.tsx"));
 const IdeAuthorize = lazy(() => import("./pages/IdeAuthorize"));
 
-// Admin pages (Site Administration — community/self-hosted only)
+const CloudUsagePage = lazy(() => import("./pages/Admin/CloudUsagePage"));
+
+// Site settings are only available in self-hosted deployments.
 const AdminSettingsPage = lazy(
   () => import("./pages/Admin/AdminSettingsPage.tsx"),
 );
@@ -182,6 +184,9 @@ const App = () => (
               <Route path="/docs" element={<DocsRedirect />} />
 
               {/* Admin routes (Site Administration) — protected, non-workspace-scoped */}
+              {FEATURES.USAGE_ANALYTICS && (
+                <Route path="/admin/cloud/usage" element={<ProtectedRoute><CloudUsagePage /></ProtectedRoute>} />
+              )}
               {FEATURES.INSTANCE_ADMIN && (
                 <>
                   <Route

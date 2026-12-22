@@ -66,3 +66,28 @@ export interface PublicSiteConfig {
   googleClientId?: string;
   vcsProviders?: VcsProviderAvailability;
 }
+
+export interface CloudUsage {
+  workspace_id: number;
+  workspace_name: string | null;
+  project_id: number;
+  project_name: string | null;
+  managed: boolean;
+  provider: string | null;
+  model_id: string | null;
+  operation: string;
+  invocations: number;
+  incomplete: number;
+  failed: number;
+  unknown_cost_calls: number;
+  unknown_token_calls: number;
+  unreported_holds: number;
+  reported_input_tokens: number | null;
+  reported_output_tokens: number | null;
+  cached_input_tokens: number | null;
+  cache_write_tokens: number | null;
+  settled_credits: number | null;
+  provider_cost_usd: number | null;
+  reconciled_cost_usd: number | null;
+  estimated_cost_usd: number | null;
+}
