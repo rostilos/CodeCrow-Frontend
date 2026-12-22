@@ -265,7 +265,7 @@ export default function WorkspaceDangerZone() {
               You have been selected to become the new owner of this workspace.
               This transfer expires on {formatDate(pendingTransfer.expiresAt)}.
             </p>
-            <Button onClick={handleCompleteTransfer} disabled={isSubmitting} className="bg-green-600 hover:bg-green-700">
+            <Button onClick={handleCompleteTransfer} disabled={isSubmitting} className="bg-green-700 hover:bg-green-800">
               {isSubmitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Crown className="h-4 w-4 mr-2" />}
               Accept Ownership
             </Button>
@@ -488,7 +488,7 @@ export default function WorkspaceDangerZone() {
                       </Button>
                       <Button 
                         variant="default"
-                        className="bg-green-600 hover:bg-green-700"
+                        className="bg-green-700 hover:bg-green-800"
                         onClick={handleCancelDeletion} 
                         disabled={isSubmitting}
                       >

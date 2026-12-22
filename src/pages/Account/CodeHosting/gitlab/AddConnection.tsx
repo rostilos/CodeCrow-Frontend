@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -85,7 +86,7 @@ export default function GitLabAddConnection() {
     };
 
     return (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="app-form">
             <Button
                 variant="ghost"
                 size="sm"
@@ -98,7 +99,7 @@ export default function GitLabAddConnection() {
 
             <div className="flex items-center space-x-2">
                 <GitLabIcon className="h-6 w-6 text-orange-500" />
-                <h1 className="text-3xl font-bold">Add GitLab Connection</h1>
+                <PageHeader title="Add GitLab Connection" />
             </div>
 
             <Form {...form}>

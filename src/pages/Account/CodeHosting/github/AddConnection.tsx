@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -12,7 +13,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { githubService } from "@/api_service/codeHosting/github/githubService.ts";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form.tsx";
+import { Form } from "@/components/ui/form.tsx";
 import { GitHubConnection } from "@/api_service/codeHosting/github/githubService.interface.ts";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
@@ -69,7 +70,7 @@ export default function GitHubAddConnection() {
     };
 
     return (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="app-form">
             <Button
                 variant="ghost"
                 size="sm"
@@ -82,7 +83,7 @@ export default function GitHubAddConnection() {
 
             <div className="flex items-center space-x-2">
                 <Github className="h-6 w-6 text-primary" />
-                <h1 className="text-3xl font-bold">Add GitHub Connection</h1>
+                <PageHeader title="Add GitHub Connection" />
             </div>
 
             <Form {...form}>

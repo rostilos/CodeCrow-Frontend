@@ -22,7 +22,7 @@ export default function IdeAuthorize() {
     } catch (e: any) { setError(e.message || "Authorization failed."); }
     finally { setBusy(false); }
   };
-  return <main className="min-h-screen flex items-center justify-center bg-background p-6">
+  return <main className="standalone">
     <Card className="w-full max-w-lg">
       <CardHeader><CodeCrowLogo /><CardTitle className="pt-4">Connect your IDE</CardTitle></CardHeader>
       <CardContent className="space-y-5">

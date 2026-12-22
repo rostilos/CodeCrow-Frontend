@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -10,7 +11,7 @@ import { ArrowLeft, GitBranch, Key, Link, Save, Settings, Trash2, CheckCircle } 
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { bitbucketCloudService } from "@/api_service/codeHosting/bitbucket/cloud/bitbucketCloudService.ts";
-import { BitbucketConnection, BitbucketConnectionCreateRequest } from "@/api_service/codeHosting/bitbucket/cloud/bitbucketCloudService.interface.ts";
+import { BitbucketConnectionCreateRequest } from "@/api_service/codeHosting/bitbucket/cloud/bitbucketCloudService.interface.ts";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/hooks/use-toast.ts";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
@@ -115,7 +116,7 @@ export default function ConfigureConnection() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="app-page">
         <div className="text-center py-8">
           <div className="text-muted-foreground">Loading connection configuration...</div>
         </div>
@@ -125,7 +126,7 @@ export default function ConfigureConnection() {
 
   if (!config) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="app-page">
         <div className="text-center py-8">
           <div className="text-destructive">Connection not found</div>
         </div>
@@ -134,7 +135,7 @@ export default function ConfigureConnection() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="app-form">
       <Button
         variant="ghost"
         size="sm"
@@ -145,10 +146,10 @@ export default function ConfigureConnection() {
         <span>Back to Code Hosting</span>
       </Button>
 
-      <div className="flex items-center justify-between">
+      <div className="app-toolbar">
         <div className="flex items-center space-x-2">
           <GitBranch className="h-6 w-6 text-primary" />
-          <h1 className="text-3xl font-bold">Configure Connection</h1>
+          <PageHeader title="Configure Connection" />
           <Badge className="bg-success text-success-foreground">Connected</Badge>
         </div>
         <Button
@@ -176,7 +177,7 @@ export default function ConfigureConnection() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="app-toolbar">
                 <div className="flex items-center space-x-2">
                   <CheckCircle className="h-5 w-5 text-success" />
                   <span className="font-medium">Connected</span>
@@ -289,7 +290,7 @@ export default function ConfigureConnection() {
               <Label className="text-base font-medium">Review Settings</Label>
               
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="app-toolbar">
                   <div className="space-y-0.5">
                     <Label>Auto-review PRs</Label>
                     <p className="text-sm text-muted-foreground">
@@ -302,7 +303,7 @@ export default function ConfigureConnection() {
                   />
                 </div>
                 
-                <div className="flex items-center justify-between">
+                <div className="app-toolbar">
                   <div className="space-y-0.5">
                     <Label>Block merging on issues</Label>
                     <p className="text-sm text-muted-foreground">
@@ -315,7 +316,7 @@ export default function ConfigureConnection() {
                   />
                 </div>
                 
-                <div className="flex items-center justify-between">
+                <div className="app-toolbar">
                   <div className="space-y-0.5">
                     <Label>Comment on PRs</Label>
                     <p className="text-sm text-muted-foreground">

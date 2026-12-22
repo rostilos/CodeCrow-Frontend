@@ -344,7 +344,7 @@ export default function GitLabHostingSettings({
                   disabled={
                     isConnecting || vcsAvailability?.gitlabOAuth === false
                   }
-                  className="w-full bg-orange-600 hover:bg-orange-700"
+                  className="w-full bg-orange-700 hover:bg-orange-800"
                 >
                   {isConnecting ? (
                     <>
@@ -756,7 +756,7 @@ export default function GitLabHostingSettings({
             <div className="flex gap-4">
               <Button
                 onClick={handleConnectGitLab}
-                className="bg-orange-600 hover:bg-orange-700"
+                className="bg-orange-700 hover:bg-orange-800"
                 disabled={vcsAvailability?.gitlabOAuth === false}
               >
                 <ExternalLink className="h-4 w-4 mr-2" />

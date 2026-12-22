@@ -120,8 +120,8 @@ export default function PublicSharePreview() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b bg-background">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4 lg:px-6">
+      <header className="border-b bg-card">
+        <div className="app-width flex h-16 items-center justify-between">
           <a href={CROSS_LINKS.home} aria-label="CodeCrow home">
             <CodeCrowLogo size="sm" />
           </a>
@@ -144,7 +144,7 @@ export default function PublicSharePreview() {
       </header>
 
       <main className="flex-1">
-        <div className="container mx-auto p-4 lg:p-6">
+        <div className="app-page">
           <QaDocPanel
             projectName={preview?.projectName}
             taskSummary={preview?.taskSummary}
@@ -158,7 +158,7 @@ export default function PublicSharePreview() {
       </main>
 
       <footer className="border-t bg-background">
-        <div className="container mx-auto flex flex-col gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between lg:px-6">
+        <div className="app-width flex flex-col gap-3 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <CodeCrowLogo size="sm" showText={false} />
             <span>© {new Date().getFullYear()} CodeCrow</span>

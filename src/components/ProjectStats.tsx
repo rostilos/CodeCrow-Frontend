@@ -1,5 +1,9 @@
-import { AlertTriangle, ShieldAlert, AlertCircle, Info, TrendingUp } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import {
+  AlertTriangle,
+  AlertCircle,
+  Info,
+  TrendingUp,
+} from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
 export interface ProjectStatsData {
@@ -92,7 +96,7 @@ export default function ProjectStats({ stats, compact = false }: ProjectStatsPro
   }
 
   return (
-    <Card className="border-l-4 border-l-primary">
+    <Card>
       <CardContent className="pt-4">
         <div className="flex items-center justify-between mb-4">
           <div>

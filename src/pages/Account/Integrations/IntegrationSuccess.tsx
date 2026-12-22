@@ -337,7 +337,7 @@ export default function IntegrationSuccess() {
 
   if (isLoading && !connection) {
     return (
-      <div className="container mx-auto p-6 max-w-4xl">
+      <div className="app-form">
         <Card>
           <CardContent className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -349,7 +349,7 @@ export default function IntegrationSuccess() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl space-y-6">
+    <div className="app-form">
       {/* Success header */}
       <Card className="border-success/50 bg-success/5">
         <CardContent className="flex items-center gap-4 py-6">

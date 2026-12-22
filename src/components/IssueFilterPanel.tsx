@@ -1,3 +1,4 @@
+import { severities, severityStyle } from "@/components/ui/severity";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Calendar as CalendarIcon, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -109,10 +110,7 @@ export default function IssueFilterPanel({ filters, onFiltersChange, issueCount,
             >
               {[
                 { value: 'ALL', label: 'All' },
-                { value: 'HIGH', label: 'High' },
-                { value: 'MEDIUM', label: 'Medium' },
-                { value: 'LOW', label: 'Low' },
-                { value: 'INFO', label: 'Info' },
+                ...severities.map(value => ({ value, label: severityStyle[value].label })),
               ].map((option) => (
                 <div key={option.value} className="flex items-center space-x-2">
                   <RadioGroupItem value={option.value} id={`severity-${option.value}`} />

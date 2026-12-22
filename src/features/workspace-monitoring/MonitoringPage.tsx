@@ -1,7 +1,10 @@
+import { PageControls } from "@/components/ui/page-controls";
+import { Metric, MetricGroup } from "@/components/ui/metric";
+import { PageHeader } from "@/components/ui/page-header";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
-import { JobStatusBadge } from "@/components/JobStatusBadge";
+import { JobStatusBadge } from "@/components/ui/job-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,11 +83,10 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
   const result = jobs.isError ? undefined : jobs.data;
 
   return (
-    <div className="container mx-auto space-y-6 px-4 py-6 sm:px-8">
+    <div className="app-page">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Monitoring</h1>
-          <p className="text-sm text-muted-foreground">Jobs across all projects in this workspace.</p>
+          <PageHeader title="Monitoring" description="Jobs across all projects in this workspace." />
         </div>
         <Button
           variant="outline"
@@ -101,16 +103,11 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
         {stats.isError && <p role="alert" className="text-sm text-destructive">Could not load job counts.</p>}
         {stats.isPending && <p role="status" className="text-sm text-muted-foreground">Loading job counts…</p>}
         {!stats.isError && metrics && (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <MetricGroup className="grid-cols-2 md:grid-cols-4">
             {metrics.map((metric) => (
-              <Card key={metric.title}>
-                <CardContent className="space-y-2 p-4 sm:p-6">
-                  <p className="text-sm font-medium text-muted-foreground">{metric.title}</p>
-                  <p className="text-2xl font-semibold tabular-nums">{metric.count.toLocaleString()}</p>
-                </CardContent>
-              </Card>
+              <Metric key={metric.title} label={metric.title} value={metric.count.toLocaleString()} />
             ))}
-          </div>
+          </MetricGroup>
         )}
       </section>
 
@@ -193,14 +190,7 @@ function WorkspaceJobs({ workspaceSlug }: { workspaceSlug: string }) {
               <CardFooter className="flex-wrap justify-between gap-3 border-t p-4 sm:p-6">
                 <p className="text-sm text-muted-foreground">{result.totalElements.toLocaleString()} jobs</p>
                 {(page > 0 || result.totalPages > 1) && (
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" disabled={page === 0} onClick={() => updateFilters(status, type, page - 1)}>
-                      Previous
-                    </Button>
-                    <Button variant="outline" size="sm" disabled={page + 1 >= result.totalPages} onClick={() => updateFilters(status, type, page + 1)}>
-                      Next
-                    </Button>
-                  </div>
+                  <PageControls page={page} total={result.totalPages} onChange={next => updateFilters(status, type, next)} />
                 )}
               </CardFooter>
             </>

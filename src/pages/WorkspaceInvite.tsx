@@ -31,7 +31,7 @@ export default function WorkspaceInvite() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="standalone">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Workspace invitation</CardTitle>

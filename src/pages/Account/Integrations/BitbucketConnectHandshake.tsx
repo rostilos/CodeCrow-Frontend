@@ -92,7 +92,7 @@ const BitbucketConnectHandshake: React.FC = () => {
 
   if (!clientKey) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="standalone">
         <Card className="max-w-md w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
@@ -118,7 +118,7 @@ const BitbucketConnectHandshake: React.FC = () => {
 
   if (linkResult?.success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="standalone">
         <Card className="max-w-md w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-green-600">
@@ -147,7 +147,7 @@ const BitbucketConnectHandshake: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="standalone">
       <Card className="max-w-md w-full">
         <CardHeader>
           <CardTitle>Complete Setup</CardTitle>

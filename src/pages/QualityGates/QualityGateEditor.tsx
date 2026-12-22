@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect } from 'react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { 
@@ -228,18 +229,13 @@ export default function QualityGateEditor({ qualityGate, onClose }: QualityGateE
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6 max-w-4xl">
+    <div className="app-form">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => onClose(false)}>
+        <Button variant="ghost" size="icon" aria-label="Back" onClick={() => onClose(false)}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">
-            {qualityGate ? 'Edit Quality Gate' : 'Create Quality Gate'}
-          </h1>
-          <p className="text-muted-foreground">
-            Define conditions that determine if code analysis passes or fails
-          </p>
+          <PageHeader title={qualityGate ? 'Edit Quality Gate' : 'Create Quality Gate'} description="Define conditions that determine if code analysis passes or fails" />
         </div>
       </div>
 
@@ -286,7 +282,7 @@ export default function QualityGateEditor({ qualityGate, onClose }: QualityGateE
             <Switch checked={isDefault} onCheckedChange={setIsDefault} />
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="app-toolbar">
             <div className="space-y-0.5">
               <Label>Active</Label>
               <p className="text-sm text-muted-foreground">
@@ -300,7 +296,7 @@ export default function QualityGateEditor({ qualityGate, onClose }: QualityGateE
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="app-toolbar">
             <div>
               <CardTitle>Conditions</CardTitle>
               <CardDescription>
@@ -334,7 +330,7 @@ export default function QualityGateEditor({ qualityGate, onClose }: QualityGateE
                     !condition.enabled && 'opacity-50 bg-muted/50'
                   )}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="app-toolbar">
                     <div className="flex items-center gap-2">
                       <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
                       <span className="text-sm font-medium">Condition {index + 1}</span>

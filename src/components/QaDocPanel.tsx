@@ -69,7 +69,7 @@ export function QaDocPanel({
 
   return (
     <Card className="overflow-hidden border-border/70 shadow-sm">
-      <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-transparent">
+      <CardHeader className="border-b">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <div className="rounded-xl border border-primary/20 bg-primary/10 p-2.5 text-primary">

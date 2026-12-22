@@ -1,3 +1,4 @@
+import { SeverityBadge } from "@/components/ui/severity";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -110,22 +111,6 @@ export default function IssuesByFileDisplay({
       default:
         return <XCircle className="h-4 w-4 text-muted-foreground" />;
     }
-  };
-
-  const getSeverityBadge = (severity: string) => {
-    const variants = {
-      high: "destructive",
-      medium: "secondary",
-      low: "outline",
-    } as const;
-
-    return (
-      <Badge
-        variant={variants[severity as keyof typeof variants] || "secondary"}
-      >
-        {severity.toUpperCase()}
-      </Badge>
-    );
   };
 
   const getIssueUrl = (issueId: string) => {
@@ -281,7 +266,7 @@ export default function IssuesByFileDisplay({
 
                         {/* Badges row */}
                         <div className="flex items-center gap-2 flex-wrap">
-                          {getSeverityBadge(issue.severity)}
+                          <SeverityBadge severity={issue.severity} />
                           {issue.issueCategory && (
                             <Badge
                               variant="outline"

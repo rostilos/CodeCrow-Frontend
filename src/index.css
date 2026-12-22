@@ -1,192 +1,7 @@
+@import "./components/ui/theme.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* CodeCrow Design System - Clean, Modern, Professional */
-
-@layer base {
-  :root {
-    color-scheme: light;
-    --background: 348 26% 96.3%;
-    --foreground: 222 47% 11%;
-
-    --card: 348 24% 98.4%;
-    --card-header: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-
-    /* Primary - Refined Orange */
-    --primary: 22 90% 31%;
-    --primary-foreground: 0 0% 100%;
-    --primary-glow: 20 90% 37%;
-
-    /* Secondary - Neutral Gray */
-    --secondary: 345 16% 90%;
-    --secondary-foreground: 222 47% 11%;
-
-    /* Muted - Soft grays */
-    --muted: 345 16% 92%;
-    --muted-foreground: 228 12% 35%;
-
-    /* Accent - Deep Blue */
-    --accent: 221 78% 43%;
-    --accent-foreground: 0 0% 100%;
-
-    /* Destructive - Red */
-    --destructive: 0 73% 39%;
-    --destructive-foreground: 0 0% 100%;
-
-    /* Borders and inputs */
-    --border: 345 14% 83%;
-    --input: 344 9% 53%;
-    --ring: var(--primary);
-
-    /* Success - Green */
-    --success: 143 63% 27%;
-    --success-foreground: 0 0% 100%;
-
-    /* Warning - Amber */
-    --warning: 34 92% 27%;
-    --warning-foreground: 0 0% 100%;
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(
-      135deg,
-      hsl(var(--primary)),
-      hsl(var(--primary-glow))
-    );
-    --gradient-secondary: linear-gradient(
-      135deg,
-      hsl(221 83% 53%),
-      hsl(221 83% 63%)
-    );
-    --gradient-glow: linear-gradient(
-      135deg,
-      hsl(24 100% 50% / 0.15),
-      hsl(221 83% 53% / 0.15)
-    );
-    --gradient-subtle: linear-gradient(
-      135deg,
-      hsl(220 14% 96%),
-      hsl(0 0% 100%)
-    );
-
-    /* Shadows - Refined and Subtle */
-    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --shadow-md:
-      0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-lg:
-      0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    --shadow-xl:
-      0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
-    --shadow-primary: 0 4px 14px 0 hsl(24 100% 50% / 0.25);
-    --shadow-glow: 0 0 20px hsl(24 100% 50% / 0.2);
-
-    /* Animations */
-    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
-
-    --radius: 0.625rem;
-
-    /* Sidebar - Light Theme */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--muted);
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
-
-    /* Festive Light Theme Variables */
-    --festive-snow-color: 220 40% 60%;
-    /* Subtle bluish-gray for visibility on light bg */
-    --festive-bulb-border: rgba(0, 0, 0, 0.15);
-    --festive-wire-opacity: 0.6;
-    --festive-glow-opacity: 0.15;
-  }
-
-  /* Dark Theme - High Contrast */
-  .dark {
-    color-scheme: dark;
-    --background: 220 13% 9%;
-    --foreground: 210 20% 92%;
-
-    --card: 220 13% 12%;
-    --card-header: 220 13% 17%;
-    --card-foreground: 210 20% 92%;
-
-    --popover: 220 13% 16%;
-    --popover-foreground: 210 20% 92%;
-
-    /* Primary - Orange */
-    --primary: 25 100% 63%;
-    --primary-foreground: 220 22% 9%;
-    --primary-glow: 24 100% 56%;
-
-    /* Secondary */
-    --secondary: 220 13% 18%;
-    --secondary-foreground: 210 20% 92%;
-
-    /* Muted */
-    --muted: 220 13% 18%;
-    --muted-foreground: 215 17% 72%;
-
-    /* Accent */
-    --accent: 218 90% 72%;
-    --accent-foreground: 220 22% 9%;
-
-    /* Destructive */
-    --destructive: 0 86% 72%;
-    --destructive-foreground: 220 22% 9%;
-
-    /* Borders - More visible */
-    --border: 220 13% 28%;
-    --input: 220 11% 48%;
-    --ring: var(--primary);
-
-    /* Success */
-    --success: 145 57% 52%;
-    --success-foreground: 220 22% 9%;
-
-    /* Warning */
-    --warning: 39 94% 61%;
-    --warning-foreground: 220 22% 9%;
-
-    /* Dark shadows */
-    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-    --shadow-md:
-      0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);
-    --shadow-lg:
-      0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
-    --shadow-xl:
-      0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3);
-    --shadow-primary: 0 4px 14px 0 hsl(24 100% 50% / 0.3);
-    --shadow-glow: 0 0 20px hsl(24 100% 50% / 0.25);
-
-    /* Sidebar - Dark Theme */
-    --sidebar-background: 220 13% 10%;
-    --sidebar-foreground: 210 20% 92%;
-    --sidebar-primary: var(--primary);
-    --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: var(--muted);
-    --sidebar-accent-foreground: 210 20% 92%;
-    --sidebar-border: var(--border);
-    --sidebar-ring: var(--ring);
-
-    /* Festive Dark Theme Variables */
-    --festive-snow-color: 0 0% 100%;
-    --festive-bulb-border: rgba(255, 255, 255, 0.2);
-    --festive-wire-opacity: 0.8;
-    --festive-glow-opacity: 0.3;
-  }
-}
 
 @layer base {
   * {
@@ -215,17 +30,6 @@
     scroll-behavior: smooth;
   }
 
-  /* Fix cmdk list scrolling - override library's inline styles */
-  [cmdk-list] {
-    overflow: auto !important;
-    max-height: 300px !important;
-    overscroll-behavior: contain;
-  }
-
-  [cmdk-list-sizer] {
-    overflow: visible !important;
-  }
-
   /* Better focus states - only for interactive elements that need it */
   button:focus-visible,
   a:focus-visible,
@@ -234,23 +38,6 @@
       [cmdk-input]
     ) {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
-  }
-}
-
-@layer components {
-  :where([data-card] > [data-card-header]:not(:last-child)) {
-    @apply border-b;
-    background-color: hsl(var(--card-header));
-    border-start-start-radius: inherit;
-    border-start-end-radius: inherit;
-  }
-
-  :where([data-card-content], [data-card-footer]) {
-    @apply p-6 pt-0;
-  }
-
-  :where([data-card] > [data-card-header] + :is([data-card-content], [data-card-footer])) {
-    @apply pt-5;
   }
 }
 
@@ -355,187 +142,44 @@
   background-color: #67060c;
 }
 
-@layer utilities {
-  /* Glass morphism effect */
-  .glass {
-    @apply bg-background/80 backdrop-blur-lg;
+@layer components {
+  .app-width {
+    @apply mx-auto w-full min-w-0 px-4 sm:px-6;
   }
-
-  /* Subtle card hover effect */
-  .card-hover {
-    @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5;
+  .app-page {
+    @apply app-width space-y-6 py-6 md:py-8;
   }
-
-  /* Gradient text */
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent;
+  .app-form {
+    @apply app-page max-w-6xl;
   }
-
-  /* Animated gradient text */
-  .animate-gradient {
-    animation: gradient-shift 3s ease infinite;
+  .app-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-3;
   }
-
-  @keyframes gradient-shift {
-    0%,
-    100% {
-      background-position: 0% 50%;
-    }
-
-    50% {
-      background-position: 100% 50%;
-    }
+  .app-bar {
+    @apply sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-6;
   }
-
-  @keyframes progress-loading {
-    0% {
-      width: 0%;
-    }
-
-    100% {
-      width: 100%;
-    }
+  .app-item {
+    @apply relative flex flex-col overflow-hidden transition-colors hover:border-primary/60;
   }
-
-  .animate-progress {
-    animation: progress-loading 3s linear forwards;
-  }
-
-  /* Status indicator dot */
-  .status-dot {
-    @apply h-2 w-2 rounded-full;
-  }
-
-  /* Section container */
-  .section-container {
-    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
-  }
-
-  /* Page padding */
-  .page-padding {
-    @apply px-4 py-6 sm:px-6 lg:px-8;
-  }
-
-  /* Skeleton animation */
-  .skeleton-pulse {
-    @apply animate-pulse bg-muted rounded;
-  }
-
-  /* New Year Festive Animations */
-  @keyframes snow-fall {
-    0% {
-      transform: translateY(-10px) rotate(0deg);
-      opacity: 0;
-    }
-
-    10% {
-      opacity: 1;
-    }
-
-    90% {
-      opacity: 1;
-    }
-
-    100% {
-      transform: translateY(var(--snow-fall-distance, 500px)) rotate(360deg);
-      opacity: 0;
-    }
-  }
-
-  .animate-snow {
-    animation: snow-fall linear infinite;
-  }
-
-  .bulb-garland {
-    position: absolute;
-    bottom: -35px;
-    left: 0;
-    width: 100%;
-    height: 40px;
-    z-index: 60;
-    pointer-events: none;
-  }
-
-  .garland-wire-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    overflow: visible;
-    color: var(--foreground);
-    opacity: 0.6;
-  }
-
-  .bulb {
-    position: absolute;
-    width: 10px;
-    height: 14px;
-    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    animation: bulb-blink 2s ease-in-out infinite alternate;
-    transform-origin: top center;
-    border: 1px solid var(--festive-bulb-border);
-    opacity: 0.85;
-    z-index: 1;
-  }
-
-  .bulb::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    left: 2px;
-    width: 6px;
-    height: 5px;
-    background: #111;
-    border-radius: 1px;
-    opacity: 1;
-  }
-
-  @keyframes bulb-blink {
-    0% {
-      opacity: 0.7;
-      filter: brightness(0.9) contrast(1.1);
-      transform: scale(0.98) rotate(-0.5deg);
-    }
-
-    100% {
-      opacity: 0.95;
-      filter: brightness(1.2) contrast(1.2);
-      transform: scale(1.02) rotate(0.5deg);
-    }
-  }
-
-  .festive-glow {
-    text-shadow:
-      0 0 10px hsl(var(--primary) / 0.5),
-      0 0 20px hsl(var(--primary) / 0.3);
+  .standalone {
+    @apply flex min-h-svh items-center justify-center bg-background p-4;
   }
 }
+.ui-kit [data-card-header] { padding-bottom: 1rem; }
+.ui-kit [data-card-header].border-b + [data-card-content] { padding-top: 1.25rem; }
+.ui-kit [data-card-header] > :where(h2,h3,p) { overflow-wrap: anywhere; }
+.ui-kit [role="menu"], .ui-kit [role="listbox"]:not([cmdk-list]) { border-radius: .75rem; padding: .3rem; }
+.ui-kit [role="menuitem"] { border-radius: .45rem; padding-block: .5rem; }
+.ui-kit [role="tablist"] { scrollbar-width: thin; }
+.ui-kit [role="tab"] { flex-shrink: 0; }
+.ui-kit [cmdk-input-wrapper]:focus-within { box-shadow: inset 0 -2px hsl(var(--ring)); }
+.ui-kit [cmdk-input]:focus-visible { outline: none; }
+.ui-kit input[type="search"] { appearance: none; }
+.ui-kit :where(main) :is(h1,h2,h3) { text-wrap: pretty; }
 
-/* Custom Scrollbars */
-@layer base {
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary) / 0.4);
-    border-radius: 10px;
-    border: 1px solid transparent;
-    background-clip: content-box;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary));
-    background-clip: border-box;
-  }
-
-  /* Firefox */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: hsl(var(--primary) / 0.4) transparent;
-  }
+.ui-kit { --issue-info: 265 60% 44%; }
+.ui-kit.dark { --issue-info: 265 96% 80%; }
+.issue-tint {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
 }

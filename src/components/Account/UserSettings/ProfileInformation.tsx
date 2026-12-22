@@ -131,7 +131,7 @@ export default function ProfileInformation() {
                         <div className="flex items-center space-x-4">
                             <Avatar className="h-20 w-20">
                                 <AvatarImage src={avatarUrl} alt={form.watch('username')} referrerPolicy="no-referrer" />
-                                <AvatarFallback className="bg-gradient-primary text-primary-foreground text-2xl">
+                                <AvatarFallback className="bg-primary text-primary-foreground text-2xl">
                                     {form.watch('username')?.charAt(0)?.toUpperCase() || 'U'}
                                 </AvatarFallback>
                             </Avatar>
@@ -189,7 +189,6 @@ export default function ProfileInformation() {
                             type="submit"
                             className="w-full"
                             disabled={isLoading}
-                            variant="gradient"
                         >
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                             Save Changes

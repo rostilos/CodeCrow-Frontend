@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { OpenRouterProviderSelector } from "@/components/OpenRouterProviderSelector";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -668,7 +669,7 @@ export default function NewProjectPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl space-y-6">
+    <div className="app-form">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button
@@ -680,10 +681,7 @@ export default function NewProjectPage() {
           Back
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Create New Project</h1>
-          <p className="text-muted-foreground">
-            Set up a new project by connecting a repository
-          </p>
+          <PageHeader title="Create New Project" description="Set up a new project by connecting a repository" />
         </div>
       </div>
 
@@ -760,7 +758,7 @@ export default function NewProjectPage() {
           {selectedRepo && (
             <Card className="border-primary/50 bg-primary/5">
               <CardContent className="py-4">
-                <div className="flex items-center justify-between">
+                <div className="app-toolbar">
                   <div className="flex items-center gap-3">
                     <GitBranch className="h-5 w-5 text-primary" />
                     <div>
@@ -1068,7 +1066,7 @@ export default function NewProjectPage() {
                   {(showCreateAi || aiConnections.length === 0) && (
                     <div className="space-y-4">
                       {aiConnections.length > 0 && (
-                        <div className="flex items-center justify-between">
+                        <div className="app-toolbar">
                           <Label className="text-base font-semibold">
                             Create New AI Connection
                           </Label>

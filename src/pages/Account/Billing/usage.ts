@@ -1,4 +1,4 @@
-import type { MonthlyUsage, UsageTotals } from '@/api_service/billing';
+import type { MonthlyUsage, ProjectBilling, UsageTotals } from '@/api_service/billing';
 
 export const views = ['Projects', 'Members', 'Operations', 'AI keys'] as const;
 export type View = typeof views[number];
@@ -9,7 +9,16 @@ const zero: UsageTotals = {
 };
 const fields = Object.keys(zero) as (keyof UsageTotals)[];
 const operations: Record<string, string> = { review: 'Reviews', command: 'Commands', qa_documentation: 'QA documentation' };
-type Group = UsageTotals & { key: string; name: string; source: string; eligible: number };
+export type Group = UsageTotals & { key: string; name: string; source: string; eligible: number };
+
+export function qualifyingProjects({ projects, threshold }: ProjectBilling) {
+  return projects.filter(project => project.prs >= threshold).length;
+}
+
+// The breakdown is already ranked by reported tokens. Cached input is included in inputTokens.
+export function tokenLeaders(rows: Group[]) {
+  return rows.filter(row => row.inputTokens + row.outputTokens > 0).slice(0, 5);
+}
 
 export function breakdown(data: MonthlyUsage, view: View, project: string) {
   const groups = new Map<string, Group>();

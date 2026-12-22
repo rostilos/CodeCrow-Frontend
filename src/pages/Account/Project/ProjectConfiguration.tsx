@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { SettingsLayout } from "@/components/ui/settings-layout";
 import { FEATURES } from "@/config/features";
 import { CloudModelSettings } from "@/components/CloudModelSettings";
 import {
@@ -14,7 +16,6 @@ import {
   GitBranch,
   Key,
   Plus,
-  Trash2,
   Edit,
   CheckCircle,
   FileCode,
@@ -1049,7 +1050,7 @@ export default function ProjectConfiguration() {
     return (
       <div className="p-6">
         <div className="text-center">
-          <h1 className="text-2xl font-bold">Project Not Found</h1>
+          <PageHeader title="Project Not Found" />
           <p className="text-muted-foreground mt-2">
             The requested project could not be found.
           </p>
@@ -1154,13 +1155,14 @@ export default function ProjectConfiguration() {
                   Repository-relative application root; arbitrary nesting is supported.
                 </p>
               </div>
-              <div className="flex space-x-2">
+              <div className="flex flex-wrap gap-2">
                 <Button onClick={handleSaveProjectInfo}>
                   <Save className="mr-2 h-4 w-4" />
                   Save Changes
                 </Button>
                 <Button
                   variant="outline"
+                  className="h-auto whitespace-normal"
                   onClick={() => navigate(routes.projectSetup(namespace!))}
                 >
                   <FileCode className="mr-2 h-4 w-4" />
@@ -1226,7 +1228,7 @@ export default function ProjectConfiguration() {
                             )}
                           </div>
                         </div>
-                        <div className="flex space-x-2">
+                        <div className="flex flex-wrap gap-2">
                           <Button
                             variant="outline"
                             size="sm"
@@ -1529,7 +1531,7 @@ export default function ProjectConfiguration() {
                     </div>
                   </div>
 
-                  <div className="flex space-x-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       onClick={handleSaveConnection}
                       disabled={
@@ -1616,7 +1618,7 @@ export default function ProjectConfiguration() {
                           </div>
                         )}
                       </div>
-                      <div className="flex space-x-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           variant={
                             webhookInfo?.webhooksConfigured
@@ -2286,7 +2288,7 @@ export default function ProjectConfiguration() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex space-x-2">
+                        <div className="flex flex-wrap gap-2">
                           {selectedAiConnectionId === connection.id ? (
                             <Button variant="outline" disabled>
                               Currently Bound
@@ -2364,7 +2366,7 @@ export default function ProjectConfiguration() {
 
   return (
     <>
-      <div className="container p-6">
+      <div className="app-page">
         <Button
           variant="ghost"
           onClick={() => navigate(routes.projectDetail(namespace!))}
@@ -2376,47 +2378,12 @@ export default function ProjectConfiguration() {
         </Button>
 
         <div className="mb-6">
-          <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
-          <p className="text-muted-foreground">
-            Configure project settings and integrations
-          </p>
+          <PageHeader title={project.name} description="Configure project settings and integrations" />
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Left Side Navigation */}
-          <nav className="lg:w-64 shrink-0">
-            <div className="lg:sticky lg:top-6 space-y-1 bg-card rounded-lg border p-2">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNavClick(item.id)}
-                    className={cn(
-                      "w-full flex items-start gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors text-left",
-                      isActive
-                        ? item.danger
-                          ? "bg-destructive/10 text-destructive"
-                          : "bg-primary/10 text-primary"
-                        : item.danger
-                          ? "text-destructive/70 hover:bg-destructive/5 hover:text-destructive"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span className="min-w-0 whitespace-normal break-words leading-snug">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-          {/* Main Content */}
-          <main className="flex-1 min-w-0">{renderContent()}</main>
-        </div>
+        <SettingsLayout items={navItems} active={activeTab} onSelect={handleNavClick}>
+            {renderContent()}
+          </SettingsLayout>
       </div>
 
       {/* VCS Change Confirmation Dialog */}

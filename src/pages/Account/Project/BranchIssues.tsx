@@ -1,3 +1,5 @@
+import { severities } from "@/components/ui/severity";
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect } from "react";
 import {
   useParams,
@@ -88,7 +90,7 @@ export default function BranchIssues() {
     const severityParam = searchParams.get("severity");
     if (
       severityParam &&
-      ["HIGH", "MEDIUM", "LOW"].includes(severityParam.toUpperCase())
+      severities.some(key => key === severityParam.toUpperCase())
     ) {
       newFilters.severity = severityParam.toUpperCase();
     }
@@ -453,7 +455,7 @@ export default function BranchIssues() {
   }
 
   return (
-    <div className="container p-6">
+    <div className="app-page">
       <Button variant="ghost" size="sm" className="mb-6" asChild>
         <Link to={backUrl} onClick={handleGoBack}>
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -461,10 +463,8 @@ export default function BranchIssues() {
         </Link>
       </Button>
 
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight">
-          Branch Issues: {decodeURIComponent(branchName || "")}
-        </h1>
+      <div className="app-toolbar">
+        <PageHeader title={<>Branch Issues: {decodeURIComponent(branchName || "")}</>} />
         <div className="flex items-center gap-2">
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -549,7 +549,7 @@ export default function BranchIssues() {
 
             {/* Bulk Action Bar - shows when at least 1 issue is selected */}
             {selectedIssues.size > 0 && (
-              <div className="px-6 py-3 bg-muted/50 border-b flex items-center justify-between gap-4">
+              <div className="app-toolbar border-b bg-muted/50 px-4 py-3">
                 <div className="flex items-center gap-4">
                   <Button variant="ghost" size="sm" onClick={handleSelectAll}>
                     {selectedIssues.size === filteredIssues.length ? (

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
@@ -125,7 +126,7 @@ export default function ProjectSetupSuccess() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl space-y-6">
+    <div className="app-form">
       {/* Success Header */}
       <div className="text-center space-y-4">
         <div className="flex justify-center">
@@ -133,10 +134,7 @@ export default function ProjectSetupSuccess() {
             <CheckCircle className="h-10 w-10 text-green-600 dark:text-green-400" />
           </div>
         </div>
-        <h1 className="text-3xl font-bold">Project Created Successfully!</h1>
-        <p className="text-muted-foreground">
-          {project?.name} is now ready for code analysis
-        </p>
+        <PageHeader title="Project Created Successfully!" description={<>{project?.name} is now ready for code analysis</>} />
       </div>
 
       {setupWarnings.length > 0 && (

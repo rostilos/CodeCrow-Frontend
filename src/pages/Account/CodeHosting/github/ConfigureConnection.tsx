@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -10,7 +11,7 @@ import { ArrowLeft, Github, Key, Link, Save, Settings, Trash2, CheckCircle } fro
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { githubService } from "@/api_service/codeHosting/github/githubService.ts";
-import { GitHubConnection, GitHubConnectionCreateRequest } from "@/api_service/codeHosting/github/githubService.interface.ts";
+import { GitHubConnectionCreateRequest } from "@/api_service/codeHosting/github/githubService.interface.ts";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useToast } from "@/hooks/use-toast.ts";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
@@ -109,7 +110,7 @@ export default function GitHubConfigureConnection() {
 
     if (isLoading) {
         return (
-            <div className="container mx-auto p-6">
+            <div className="app-page">
                 <div className="text-center py-8">
                     <div className="text-muted-foreground">Loading connection configuration...</div>
                 </div>
@@ -119,7 +120,7 @@ export default function GitHubConfigureConnection() {
 
     if (!config) {
         return (
-            <div className="container mx-auto p-6">
+            <div className="app-page">
                 <div className="text-center py-8">
                     <div className="text-destructive">Connection not found</div>
                 </div>
@@ -128,7 +129,7 @@ export default function GitHubConfigureConnection() {
     }
 
     return (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="app-form">
             <Button
                 variant="ghost"
                 size="sm"
@@ -139,10 +140,10 @@ export default function GitHubConfigureConnection() {
                 <span>Back to Code Hosting</span>
             </Button>
 
-            <div className="flex items-center justify-between">
+            <div className="app-toolbar">
                 <div className="flex items-center space-x-2">
                     <Github className="h-6 w-6 text-primary" />
-                    <h1 className="text-3xl font-bold">Configure GitHub Connection</h1>
+                    <PageHeader title="Configure GitHub Connection" />
                     {config.status === 'CONNECTED' && (
                         <Badge className="bg-success text-success-foreground">Connected</Badge>
                     )}
@@ -172,7 +173,7 @@ export default function GitHubConfigureConnection() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            <div className="flex items-center justify-between">
+                            <div className="app-toolbar">
                                 <div className="flex items-center space-x-2">
                                     <CheckCircle className="h-5 w-5 text-success" />
                                     <span className="font-medium">Connected</span>
@@ -293,7 +294,7 @@ export default function GitHubConfigureConnection() {
                             <Label className="text-base font-medium">Review Settings (Coming Soon)</Label>
 
                             <div className="space-y-4">
-                                <div className="flex items-center justify-between">
+                                <div className="app-toolbar">
                                     <div className="space-y-0.5">
                                         <Label>Auto-review PRs</Label>
                                         <p className="text-sm text-muted-foreground">
@@ -306,7 +307,7 @@ export default function GitHubConfigureConnection() {
                                     />
                                 </div>
 
-                                <div className="flex items-center justify-between">
+                                <div className="app-toolbar">
                                     <div className="space-y-0.5">
                                         <Label>Block merging on issues</Label>
                                         <p className="text-sm text-muted-foreground">
@@ -319,7 +320,7 @@ export default function GitHubConfigureConnection() {
                                     />
                                 </div>
 
-                                <div className="flex items-center justify-between">
+                                <div className="app-toolbar">
                                     <div className="space-y-0.5">
                                         <Label>Comment on PRs</Label>
                                         <p className="text-sm text-muted-foreground">

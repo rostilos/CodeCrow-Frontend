@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -7,7 +8,6 @@ import {
   BarChart3,
   Activity,
   RefreshCw,
-  ChevronDown,
   ExternalLink,
   Clock,
   AlertCircle,
@@ -18,7 +18,6 @@ import {
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -471,15 +470,10 @@ export default function ProjectDashboard() {
   }
 
   return (
-    <div className="container space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="app-page">
+      <div className="app-toolbar">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Project Dashboard
-          </h1>
-          <p className="text-muted-foreground">
-            Monitor code analysis and review progress across your projects
-          </p>
+          <PageHeader title="Project Dashboard" description="Monitor code analysis and review progress across your projects" />
         </div>
         <div className="flex items-center space-x-2">
           <Button variant="outline" onClick={() => navigate(routes.projects())}>
@@ -688,7 +682,7 @@ export default function ProjectDashboard() {
 
                   <TabsContent value="analysis" className="space-y-4">
                     {/* Branch/PR Selection */}
-                    <div className="flex items-center justify-between">
+                    <div className="app-toolbar">
                       <div className="flex items-center space-x-4">
                         <Select
                           value={selectedPR?.id ? String(selectedPR.id) : ""}
@@ -752,7 +746,7 @@ export default function ProjectDashboard() {
                     {/* Analysis Issues - Always show if we have issues */}
                     {(selectedPR || analysisIssues.length > 0) && (
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="app-toolbar">
                           <h3 className="text-lg font-semibold">
                             Analysis Issues ({analysisIssues.length})
                             {selectedPR &&
@@ -853,7 +847,7 @@ export default function ProjectDashboard() {
                           className="hover:shadow-md transition-shadow"
                         >
                           <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
+                            <div className="app-toolbar">
                               <div className="flex items-center space-x-3">
                                 <GitBranch className="h-5 w-5 text-muted-foreground" />
                                 <div>

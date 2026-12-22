@@ -98,7 +98,7 @@ export default function IssueDetails() {
   const [scopeLoading, setScopeLoading] = useState(false);
   const [scopeTotal, setScopeTotal] = useState(0);
   const [scopeLoadingMore, setScopeLoadingMore] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const [snippet, setSnippet] = useState<FileSnippetResponse | null>(null);
   const [snippetLoading, setSnippetLoading] = useState(false);
   const [snippetExpanding, setSnippetExpanding] = useState<
@@ -1123,7 +1123,7 @@ export default function IssueDetails() {
 
   if (loading && !issue) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <div className="app-page">
         <div className="flex items-center space-x-4">
           <Skeleton className="h-8 w-8" />
           <Skeleton className="h-8 w-64" />
@@ -1173,17 +1173,17 @@ export default function IssueDetails() {
       : null;
 
   return (
-    <div className="container mx-auto py-4 lg:py-6 h-[calc(100vh-64px)]">
-      <div className="flex h-full w-full overflow-hidden rounded-xl border border-border/50 shadow-sm relative">
+    <div className="app-width h-[calc(100dvh-4rem)] py-4">
+      <div className="flex h-full w-full overflow-hidden rounded-xl border border-border shadow-sm relative">
         {/* Left Sidebar - Issues List */}
         <div
           className={cn(
-            "border-r border-border/50 bg-card/60 backdrop-blur-xl transition-all duration-300 flex flex-col z-10 shrink-0",
-            sidebarCollapsed ? "w-12 items-center" : "w-80 max-w-[320px]",
+            "border-r border-border bg-card transition-all duration-300 flex flex-col z-10 shrink-0",
+            sidebarCollapsed ? "w-12 items-center" : "w-72 max-w-full",
           )}
         >
           {/* Sidebar Toggle */}
-          <div className="p-3 border-b border-border/50 flex items-center justify-between min-h-[53px]">
+          <div className="p-3 border-b border-border flex items-center justify-between min-h-[53px]">
             {!sidebarCollapsed && (
               <span className="text-sm font-semibold tracking-tight">
                 Issues{" "}
@@ -1202,6 +1202,8 @@ export default function IssueDetails() {
                 "h-7 w-7 p-0 shrink-0 rounded-md hover:bg-primary/10 hover:text-primary transition-colors",
                 sidebarCollapsed && "w-8 h-8",
               )}
+              aria-label="Toggle sidebar"
+              aria-expanded={!sidebarCollapsed}
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             >
               {sidebarCollapsed ? (
@@ -1349,10 +1351,10 @@ export default function IssueDetails() {
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 overflow-auto bg-muted/10 relative min-w-0">
-          <div className="px-4 lg:px-8 py-6 w-full max-w-6xl mx-auto">
+        <div className="flex-1 overflow-auto bg-muted/30 relative min-w-0">
+          <div className="app-width py-4">
             {/* Top Navigation Bar */}
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <Button variant="ghost" size="sm" asChild>
                 <Link
                   to={backUrl}
@@ -1403,10 +1405,10 @@ export default function IssueDetails() {
 
             {/* Issue Header - Compact Metadata Bar */}
             <div className="flex justify-between gap-x-4">
-              <div className="bg-card border rounded-lg p-4 mb-6 w-full">
+              <div className="ui-panel p-4 mb-5 w-full">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-2 flex-1 min-w-0">
-                    <h1 className="text-lg font-bold leading-tight">
+                  <div className="space-y-2 flex-1 basis-64 min-w-0">
+                    <h1 className="text-xl font-semibold leading-snug">
                       {issue.title}
                     </h1>
                     <div className="flex gap-x-4 text-xs"></div>
@@ -1508,7 +1510,7 @@ export default function IssueDetails() {
                   {issue.vcsAuthorUsername && (
                     <>
                       <Separator orientation="vertical" className="h-4" />
-                      <span className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50 border border-border/50">
+                      <span className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50 border border-border">
                         <User className="h-3 w-3 text-muted-foreground" />
                         <span className="font-medium text-foreground/80">
                           {issue.vcsAuthorUsername}
@@ -1520,7 +1522,7 @@ export default function IssueDetails() {
                     <>
                       <Separator orientation="vertical" className="h-4" />
                       <span
-                        className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50 border border-border/50"
+                        className="text-xs flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50 border border-border"
                         title={issue.introducingAuthorEmail || undefined}
                       >
                         <GitCommitVertical className="h-3 w-3 text-muted-foreground" />
@@ -2224,7 +2226,7 @@ function IssueCodeSnippet({
         <button
           onClick={() => onExpand?.("up")}
           disabled={expanding === "up" || expanding === "all"}
-          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-b border-border/30 disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-b border-border disabled:opacity-50"
         >
           {expanding === "up" ? (
             <span className="animate-pulse">Loading...</span>
@@ -2359,10 +2361,10 @@ function IssueCodeSnippet({
                     <div
                       key={iss.issueId}
                       className={cn(
-                        "ml-12 mr-3 my-1 rounded-md border px-3 py-1.5 text-xs",
+                        "mx-2 sm:ml-12 sm:mr-3 my-1 rounded-md border px-3 py-1.5 text-xs",
                         isActive
                           ? "border-primary/50 bg-primary/10 ring-1 ring-primary/30"
-                          : "border-border/50 bg-muted/30",
+                          : "border-border bg-muted/30",
                         isClickable &&
                           "cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-colors",
                       )}
@@ -2371,8 +2373,14 @@ function IssueCodeSnippet({
                       }
                       role={isClickable ? "button" : undefined}
                       tabIndex={isClickable ? 0 : undefined}
+                      onKeyDown={isClickable ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onIssueSelect(iss);
+                        }
+                      } : undefined}
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <SeverityIconSmall severity={iss.severity} />
                         <Badge
                           className={cn(
@@ -2401,7 +2409,7 @@ function IssueCodeSnippet({
                             {getCategoryInfo(iss.category).label}
                           </Badge>
                         )}
-                        <span className="text-muted-foreground/70 ml-auto">
+                        <span className="basis-full break-words text-foreground sm:ml-auto sm:basis-auto">
                           {iss.title}
                         </span>
                       </div>
@@ -2417,7 +2425,7 @@ function IssueCodeSnippet({
         <button
           onClick={() => onExpand?.("down")}
           disabled={expanding === "down" || expanding === "all"}
-          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-t border-border/30 disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-t border-border disabled:opacity-50"
         >
           {expanding === "down" ? (
             <span className="animate-pulse">Loading...</span>
@@ -2455,7 +2463,7 @@ function IssueCodeSnippet({
         <button
           onClick={() => onExpand?.("all")}
           disabled={expanding === "all"}
-          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-t border-border/30 disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-t border-border disabled:opacity-50"
         >
           {expanding === "all" ? (
             <span className="animate-pulse">Loading full file...</span>

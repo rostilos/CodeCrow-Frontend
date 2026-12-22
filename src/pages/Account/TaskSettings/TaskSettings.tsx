@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect, useCallback } from "react";
 import {
   Card,
@@ -37,7 +38,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  Zap,
   Plus,
   Link,
   CheckCircle,
@@ -384,41 +384,19 @@ export default function TaskSettings() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 w-full">
-        <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-          <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner">
-                  <Zap className="h-8 w-8 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-                    Task Management
-                  </h1>
-                  <p className="text-base text-muted-foreground font-medium mt-1">
-                    Connect task tracking systems for QA auto-documentation and
-                    Jira comment publishing
-                  </p>
-                </div>
-              </div>
-              <Button
+    <div className="app-page">
+      <PageHeader
+        title="Task Management"
+        description="Connect task tracking systems for QA auto-documentation and Jira comment publishing"
+        actions={<Button
                 onClick={() => setShowCreateDialog(true)}
                 className="gap-2"
               >
                 <Plus className="h-4 w-4" />
                 Add Connection
-              </Button>
-            </div>
-          </div>
-        </div>
+              </Button>}
+      />
 
-        <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
           <Tabs defaultValue="jira-cloud" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="jira-cloud">Jira Cloud</TabsTrigger>
@@ -634,8 +612,6 @@ export default function TaskSettings() {
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
-      </div>
 
       {/* Create Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>

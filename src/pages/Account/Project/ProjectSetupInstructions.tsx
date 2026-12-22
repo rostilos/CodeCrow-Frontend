@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -221,8 +222,8 @@ jobs:
   }
 
   return (
-    <div className="container p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="app-page">
+      <div className="app-toolbar">
         <div>
           <Button
             variant="ghost"
@@ -234,16 +235,11 @@ jobs:
             Back to Project
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">
-              {isGitHub
+            <PageHeader title={isGitHub
                 ? "GitHub Actions Setup Instructions"
-                : "Pipeline Setup Instructions"}
-            </h1>
-            <p className="text-muted-foreground">
-              {isGitHub
+                : "Pipeline Setup Instructions"} description={isGitHub
                 ? `Configure GitHub Actions for ${project.name}`
-                : `Configure Bitbucket Pipelines for ${project.name}`}
-            </p>
+                : `Configure Bitbucket Pipelines for ${project.name}`} />
           </div>
         </div>
       </div>
@@ -313,7 +309,7 @@ jobs:
               <label className="text-sm font-medium text-muted-foreground">
                 Project ID
               </label>
-              <div className="flex items-center space-x-2 mt-1">
+              <div className="flex min-w-0 items-center gap-2 mt-1">
                 <Badge
                   variant="outline"
                   className="text-base px-3 py-1 font-mono"
@@ -339,7 +335,7 @@ jobs:
               <label className="text-sm font-medium text-muted-foreground">
                 Repository
               </label>
-              <div className="flex items-center space-x-2 mt-1">
+              <div className="flex min-w-0 items-center gap-2 mt-1">
                 <Badge
                   variant="outline"
                   className="text-base px-3 py-1 font-mono"
@@ -367,7 +363,7 @@ jobs:
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted rounded-lg">
               <div className="flex-1">
                 <div className="font-mono text-sm font-medium">
                   CODECROW_PROJECT_ID
@@ -376,8 +372,8 @@ jobs:
                   Your project's unique identifier
                 </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <code className="px-2 py-1 bg-background rounded text-sm">
+              <div className="flex min-w-0 items-center gap-2">
+                <code className="min-w-0 break-all px-2 py-1 bg-background rounded text-sm">
                   {project.id}
                 </code>
                 <Button
@@ -396,7 +392,7 @@ jobs:
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted rounded-lg">
               <div className="flex-1">
                 <div className="font-mono text-sm font-medium">
                   CODECROW_PROJECT_TOKEN
@@ -417,7 +413,7 @@ jobs:
               </Button>
             </div>
 
-            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-muted rounded-lg">
               <div className="flex-1">
                 <div className="font-mono text-sm font-medium">
                   CODECROW_BASE_URL
@@ -426,8 +422,8 @@ jobs:
                   URL to codecrow webhook
                 </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <code className="px-2 py-1 bg-background rounded text-sm">
+              <div className="flex min-w-0 items-center gap-2">
+                <code className="min-w-0 break-all px-2 py-1 bg-background rounded text-sm">
                   {CODECROW_WEBHOOK_URL}
                 </code>
                 <Button

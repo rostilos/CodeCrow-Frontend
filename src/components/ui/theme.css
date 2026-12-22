@@ -1,0 +1,153 @@
+/* Apply at the root so portalled menus and dialogs inherit the same palette.
+   The public welcome page owns its original theme. */
+:root:is(.ui-kit, :has(.site-shell)) {
+  color-scheme: light;
+  --background: 210 14% 97%;
+  --foreground: 220 17% 12%;
+  --card: 0 0% 100%;
+  --popover: var(--card);
+  --primary: 24 100% 56%;
+  --primary-foreground: 0 0% 100%;
+  --primary-glow: 30 100% 64%;
+  --brand-ink: 19 96% 35%;
+  --secondary: 216 15% 92%;
+  --muted: 216 17% 94%;
+  --muted-foreground: 218 10% 39%;
+  --accent: 221 71% 44%;
+  --destructive: 355 74% 42%;
+  --success: 158 82% 25%;
+  --warning: 34 95% 29%;
+  --border: 216 14% 87%;
+  --input: 216 12% 75%;
+  --ring: 21 95% 44%;
+  --radius: .75rem;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent-foreground: var(--card);
+  --destructive-foreground: var(--card);
+  --success-foreground: var(--card);
+  --warning-foreground: var(--card);
+  --sidebar-background: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --panel-shadow: 0 1px 2px hsl(220 20% 12% / .045);
+  --ui-font: Inter, ui-sans-serif, system-ui, sans-serif;
+  scroll-padding-top: 5rem;
+}
+
+:root.dark:is(.ui-kit, :has(.site-shell)) {
+  color-scheme: dark;
+  --background: 225 12% 7%;
+  --foreground: 210 14% 95%;
+  --card: 225 10% 11%;
+  --popover: 225 9% 14%;
+  --primary: 24 100% 59%;
+  --primary-foreground: 22 48% 8%;
+  --brand-ink: 25 100% 66%;
+  --secondary: 225 8% 21%;
+  --muted: 225 9% 16%;
+  --muted-foreground: 218 10% 70%;
+  --accent: 217 95% 75%;
+  --destructive: 356 96% 73%;
+  --success: 156 59% 61%;
+  --warning: 40 95% 65%;
+  --border: 225 8% 21%;
+  --input: 220 8% 36%;
+  --ring: var(--primary);
+  --panel-shadow: 0 1px 2px #0002;
+}
+
+:is(.ui-kit, .site-shell) :is(h1,h2,h3,h4,h5,h6,.font-heading) {
+  font-family: var(--ui-font);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+:is(.ui-kit, .site-shell) .text-primary { color: hsl(var(--brand-ink)); }
+:is(.ui-kit, .site-shell) .ui-button {
+  font-weight: 600;
+  border-radius: .55rem;
+  transition: background-color .15s, border-color .15s, color .15s;
+  box-shadow: none;
+}
+:is(.ui-kit, .site-shell) .ui-button.bg-primary {
+  box-shadow: inset 0 0 0 1px #80330022, inset 0 2px #ffffff26, var(--panel-shadow);
+}
+/* Keep white labels and ticks legible without darkening decorative orange accents. */
+.ui-button.text-primary-foreground,
+:root:not(.dark) :is(.bg-primary.text-primary-foreground, [role="checkbox"], input[type="checkbox"]) {
+  --primary: 22 100% 39%;
+  --primary-foreground: 0 0% 100%;
+  --primary-glow: 22 100% 35%;
+}
+:root:not(.dark) [role="checkbox"][aria-checked="false"] {
+  border-color: black;
+  color: black;
+}
+@media (forced-colors: none) {
+  :root:not(.dark) input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+  :root:not(.dark) input[type="checkbox"]:not(:checked, :indeterminate) {
+    appearance: none;
+    border: 1px solid black;
+    border-radius: .2rem;
+  }
+}
+.ui-button.bg-primary:hover { background: hsl(var(--primary-glow)); }
+:is(.ui-kit, .site-shell) .ui-button.border-input { background: hsl(var(--card)); }
+:is(.ui-kit, .site-shell) .ui-button.border-input:hover { background: hsl(var(--muted)); }
+:is(.ui-kit, .site-shell) .ui-badge { border-radius: .4rem; font-weight: 550; }
+:is(.ui-kit, .site-shell) :is(input, select, textarea) { accent-color: hsl(var(--primary)); }
+:is(.ui-kit, .site-shell) :is(input, textarea)::placeholder { opacity: .88; }
+:is(.ui-kit, .site-shell) :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+:is(.ui-kit, .site-shell) * { scrollbar-color: hsl(var(--input)) transparent; }
+@media (prefers-reduced-motion: reduce) {
+  :root:is(.ui-kit, :has(.site-shell)), :is(.ui-kit, .site-shell) * {
+    scroll-behavior: auto;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@layer components {
+  .ui-panel {
+    @apply min-w-0 rounded-xl border bg-card text-card-foreground;
+    box-shadow: var(--panel-shadow);
+  }
+  .ui-field {
+    @apply min-w-0 rounded-lg border border-input bg-card px-3 py-2 shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .ui-kicker {
+    @apply flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-muted-foreground;
+  }
+  .ui-kicker::before {
+    content: "";
+    @apply h-0.5 w-6 bg-primary;
+  }
+  .ui-nav-link {
+    @apply flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+  }
+  .ui-nav-link:is([aria-current="page"],[aria-pressed="true"],[data-active]) {
+    @apply bg-primary/10 font-semibold;
+    color: hsl(var(--brand-ink));
+  }
+}
+
+:is(.ui-kit, .site-shell) [data-card] {
+  min-width: 0;
+  box-shadow: var(--panel-shadow);
+  transition: border-color .15s, background-color .15s;
+}
+@media (max-width: 639px) {
+  :is(.ui-kit, .site-shell) [data-card] > .p-6 { padding-inline: 1rem; }
+}

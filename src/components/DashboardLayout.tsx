@@ -1,7 +1,9 @@
 import { CloudSubscriptionNotice } from "@/components/CloudSubscriptionNotice";
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
+  Activity,
+  BookOpen,
   Code,
   User,
   Brain,
@@ -17,7 +19,8 @@ import {
 import { authUtils } from "@/lib/auth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { TopNavigation } from "@/components/TopNavigation";
-import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
+import { useMonitoringAccess } from "@/features/workspace-monitoring/monitoringApi";
+import { useWorkspaceSlug, useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
 import { CROSS_LINKS } from "@/lib/domains";
 import { FEATURES } from "@/config/features";
 import { useSiteAdmin } from "@/hooks/useSiteAdmin";
@@ -55,18 +58,22 @@ export default function DashboardLayout() {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
+  const monitoring = useMonitoringAccess(useWorkspaceSlug());
   const searchItems = [
     {
       title: "Projects",
       url: routes.projects(),
       icon: Code,
-      group: "Navigation",
+      group: "Workspace",
     },
+    ...(!monitoring.isError && monitoring.data
+      ? [{ title: "Monitoring", url: routes.monitoring(), icon: Activity, group: "Workspace" }]
+      : []),
     {
       title: "User Settings",
       url: routes.userSettings(),
       icon: User,
-      group: "Navigation",
+      group: "Account",
     },
     ...(canManageWorkspace()
       ? [
@@ -74,25 +81,25 @@ export default function DashboardLayout() {
             title: "AI Connections",
             url: routes.aiSettings(),
             icon: Brain,
-            group: "Navigation",
+            group: "Settings",
           },
           {
             title: "VCS Connections",
             url: routes.hostingSettings(),
             icon: GitBranch,
-            group: "Navigation",
+            group: "Settings",
           },
           {
             title: "Quality Gates",
             url: routes.qualityGates(),
             icon: Shield,
-            group: "Navigation",
+            group: "Settings",
           },
           {
             title: "Task Management",
             url: routes.taskSettings(),
             icon: Zap,
-            group: "Navigation",
+            group: "Settings",
           },
           // Only show billing in search if feature is enabled
           ...(FEATURES.BILLING
@@ -101,7 +108,7 @@ export default function DashboardLayout() {
                   title: "Billing",
                   url: routes.billingSettings(),
                   icon: CreditCard,
-                  group: "Navigation",
+                  group: "Settings",
                 },
               ]
             : []),
@@ -109,7 +116,7 @@ export default function DashboardLayout() {
             title: "Workspace Settings",
             url: routes.workspaceSettings(),
             icon: Users,
-            group: "Navigation",
+            group: "Settings",
           },
         ]
       : []),
@@ -119,7 +126,7 @@ export default function DashboardLayout() {
             title: "Site Administration",
             url: "/admin/settings",
             icon: Shield,
-            group: "Navigation",
+            group: "Account",
           },
         ]
       : []),
@@ -167,6 +174,33 @@ export default function DashboardLayout() {
     },
   ];
 
+  const navigation = (
+    <nav className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-3 py-6">
+      {["Workspace", "Settings", "Account"].map((group) => {
+        const links = searchItems.filter((item) => item.group === group);
+        return (
+          links.length > 0 && (
+            <div key={group} className="space-y-1">
+              <h2 className="px-3 pb-1 text-[11px] font-semibold uppercase !tracking-widest text-muted-foreground">
+                {group}
+              </h2>
+              {links.map(({ url, title, icon: Icon }) => (
+                <NavLink to={url} key={url} className="ui-nav-link text-[13px]">
+                  <Icon className="size-4 shrink-0" />
+                  {title}
+                </NavLink>
+              ))}
+            </div>
+          )
+        );
+      })}
+      <a href={CROSS_LINKS.docs} className="ui-nav-link mt-auto text-[13px]">
+        <BookOpen className="size-4" />
+        Documentation
+      </a>
+    </nav>
+  );
+
   const handleSearchSelect = (url: string) => {
     setSearchOpen(false);
     if (url.startsWith("http")) {
@@ -177,11 +211,11 @@ export default function DashboardLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col w-full bg-background">
-      <TopNavigation showSearch onSearchClick={() => setSearchOpen(true)} />
+    <div className="min-h-svh flex flex-col w-full bg-background xl:has-[>aside]:pl-56">
+      <TopNavigation navigation={navigation} onSearchClick={() => setSearchOpen(true)} />
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
+      <main className="min-w-0 flex-1">
         {FEATURES.BILLING && <CloudSubscriptionNotice />}
         <Outlet />
       </main>

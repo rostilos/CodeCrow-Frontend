@@ -19,7 +19,7 @@ export const JobStatusBadge = ({ status }: { status: JobStatus }) => {
     },
     COMPLETED: {
       variant: "outline",
-      icon: <CheckCircle className="h-3 w-3 text-green-500" />,
+      icon: <CheckCircle className="h-3 w-3 text-success" />,
     },
     FAILED: { variant: "destructive", icon: <XCircle className="h-3 w-3" /> },
     CANCELLED: {
@@ -29,14 +29,14 @@ export const JobStatusBadge = ({ status }: { status: JobStatus }) => {
     WAITING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
     SKIPPED: {
       variant: "outline",
-      icon: <AlertTriangle className="h-3 w-3 text-yellow-500" />,
+      icon: <AlertTriangle className="h-3 w-3 text-warning" />,
     },
   };
 
   const { variant, icon } = variants[status] ?? variants.PENDING;
 
   return (
-    <Badge variant={variant} className="gap-1 whitespace-nowrap">
+    <Badge variant={variant} className="gap-1.5 whitespace-nowrap text-[11px]">
       {icon}
       {status}
     </Badge>

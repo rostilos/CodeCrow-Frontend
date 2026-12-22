@@ -1,89 +1,117 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Calculator, Wallet } from 'lucide-react';
 import { MonthlyStatement } from './MonthlyStatement';
 import { CROSS_LINKS } from '@/lib/domains';
-import { billingApi, type ProjectBilling, type SubscriptionResponse } from '@/api_service/billing';
-import { formatCurrency, formatDate, useInvoices } from '@/hooks/useSubscription';
+import type { ProjectBilling, SubscriptionResponse } from '@/api_service/billing';
+import { formatCurrency } from '@/hooks/useSubscription';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { qualifyingProjects } from './usage';
 
-const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
+type Balance = NonNullable<SubscriptionResponse['credits']>;
 type Props = {
-  slug: string; active: boolean; data: ProjectBilling; balance: NonNullable<SubscriptionResponse['credits']>;
-  act: (action: () => Promise<unknown>) => Promise<void>; busy: boolean;
+  slug: string; active: boolean; data: ProjectBilling; balance: Balance;
+  activate: () => void; checkout: (reference: string) => void; busy: boolean;
 };
 
-export function WorkspaceCreditPanel({ slug, active, data, balance, act, busy }: Props) {
+export function WorkspaceCreditPanel({ slug, active, data, balance, activate, checkout, busy }: Props) {
   const [accepted, setAccepted] = useState(false);
-  const [showInvoices, setShowInvoices] = useState(false);
-  const { orders, priceCents, packCredits, threshold } = data;
-  const available = Math.max(0, balance.included - balance.used - balance.reserved);
+  const { priceCents, packCredits, threshold, projects } = data;
   const price = formatCurrency(priceCents);
-  const checkout = (reference: string) => act(async () => {
-    const successUrl = window.location.origin + '/dashboard/' + slug + '/billing?checkout=complete';
-    const session = await billingApi.createCheckout(slug, { reference, successUrl });
-    window.location.assign(session.url);
-  });
-  const fees = orders.filter(order => order.month || order.paid);
+  const qualifying = qualifyingProjects(data);
+  const month = data.month.slice(0, 7);
   return <>
-    <Card>
-      <CardHeader>
-        <CardTitle>{price} per active project per month</CardTitle>
-        <CardDescription>
-          A project is active after {threshold} distinct PRs receive completed reviews in one UTC calendar month.
-          Repeat reviews of the same PR count once. There is no fee per developer.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm">The owner pays the project bill through Creem after month-end. This covers all members, reviews and QA tools.
-          Choose your own API key or pay for managed AI separately with credits.</p>
-        {!active && <>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
-            I agree to pay {price} for each qualifying project at month-end, including projects using my own key.
-          </label>
-          <Button disabled={!accepted || busy} onClick={() => act(() => billingApi.activate(slug))}>Activate workspace billing</Button>
-        </>}
-        <a href={CROSS_LINKS.pricing} className="block text-sm text-primary underline underline-offset-4">Monthly cost calculator</a>
-      </CardContent>
-    </Card>
-    <MonthlyStatement slug={slug} current={data.month.slice(0, 7)} />
-    {active && <Card><CardHeader><CardTitle>Shared AI credits · all time</CardTitle>
-      <CardDescription>Managed reviews, commands and QA use credits, even below the project threshold. Your own key uses zero credits.</CardDescription>
-    </CardHeader><CardContent className="space-y-3">
-      <strong className="text-2xl">{number.format(available)} available</strong>
-      <p className="text-sm">{number.format(balance.used)} used · {number.format(balance.reserved)} reserved · {number.format(balance.included)} purchased</p>
-      <p className="text-sm text-muted-foreground">Unused credits carry over. A call temporarily reserves credits until its cost is confirmed. If the balance runs low, add credits or switch to your own key in AI settings.</p>
-      <Button disabled={busy} onClick={() => checkout('credits-' + balance.included)}>
-        Buy {number.format(packCredits)} credits · {price}
-      </Button>
-    </CardContent></Card>}
-    {fees.length > 0 && <Card><CardHeader><CardTitle>Bills and payments</CardTitle></CardHeader>
-      <CardContent className="divide-y">{fees.map(order => <div key={order.reference} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-        <span>{order.month ? order.month.slice(0, 7) + ' · ' + order.units + ' active projects' : number.format(packCredits) + ' AI credits'}</span>
-        <strong>{formatCurrency(order.units * priceCents)}</strong>
-        {order.paid ? <span>Paid</span> : <Button disabled={busy} onClick={() => checkout(order.reference)}>Pay bill</Button>}
-      </div>)}
-      {orders.some(o => o.paid) && <div className="pt-3">
-        <Button variant="outline" aria-expanded={showInvoices} onClick={() => setShowInvoices(!showInvoices)}>
-          {showInvoices ? 'Hide invoice history' : 'View invoice history'}
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,25rem),1fr))] gap-5">
+      <Card className="flex flex-col">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+          <CardTitle>{active ? 'Estimated project fees' : 'Activate workspace billing'}</CardTitle>
+          <span className="text-xs text-muted-foreground">{month} UTC</span>
+        </CardHeader>
+        <CardContent className="flex flex-1 flex-col gap-4 text-sm">
+          {active && <div className="space-y-3">
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <strong className="text-3xl tracking-tight">{formatCurrency(qualifying * priceCents)}</strong>
+              <span className="text-muted-foreground">{price} per active project</span>
+            </div>
+            <div aria-hidden="true" className="flex h-3 overflow-hidden rounded-full bg-muted">
+              <span className="bg-primary" style={{ flexGrow: qualifying }} />
+              <span className="bg-accent" style={{ flexGrow: projects.length - qualifying }} />
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-primary" />{qualifying} active</span>
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-accent" />{projects.length - qualifying} below threshold</span>
+            </div>
+          </div>}
+          <CardDescription>A project becomes active after {threshold} distinct PRs receive completed reviews in a UTC month.
+            Repeat reviews count once. The owner pays through Creem after month-end.</CardDescription>
+          {!active && <>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
+              I agree to pay {price} for each qualifying project at month-end, including projects using my own key.
+            </label>
+            <Button className="self-start" disabled={!accepted || busy} onClick={activate}>Activate workspace billing</Button>
+          </>}
+          <a href={CROSS_LINKS.pricing} className="mt-auto flex w-fit items-center gap-2 py-2 font-medium text-primary hover:underline">
+            <Calculator className="size-4" />Monthly cost calculator
+          </a>
+        </CardContent>
+      </Card>
+      {active && <CreditBalance balance={balance}>
+        <Button disabled={busy} onClick={() => checkout('credits-' + balance.included)}>
+          Buy {number.format(packCredits)} credits · {price}
         </Button>
-        {showInvoices && <InvoiceHistory slug={slug} />}
-      </div>}
-      </CardContent>
-    </Card>}
+      </CreditBalance>}
+    </div>
+    <MonthlyStatement slug={slug} current={month} />
   </>;
 }
 
-function InvoiceHistory({ slug }: { slug: string }) {
-  const { invoices, loading, error, loadMore, refetch } = useInvoices(slug);
-  return <div className="mt-3 space-y-2 text-sm">
-    {invoices?.invoices.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2">
-      <span>{formatDate(item.created)} · <span className="break-all">{item.number || item.id}</span></span>
-      <span>{item.status} · {formatCurrency(item.amountPaid, item.currency)} paid</span>
-    </div>)}
-    {loading && <p role="status">Loading Creem transactions…</p>}
-    {error && <p role="alert">Could not load invoices. <Button variant="outline" onClick={refetch}>Retry</Button></p>}
-    {!loading && !error && invoices?.invoices.length === 0 && <p>No Creem transactions found.</p>}
-    {!loading && invoices?.hasMore && <Button variant="outline" onClick={loadMore}>Load more invoices</Button>}
-  </div>;
+export function CreditBalance({ balance, children }: { balance: Balance; children?: ReactNode }) {
+  const { included, used, reserved } = balance;
+  const available = Math.max(0, included - used - reserved);
+  const total = available + used + reserved;
+  const share = (value: number) => total ? 100 * value / total : 0;
+  const ring = `conic-gradient(hsl(var(--success)) ${share(available)}%, hsl(var(--primary)) 0 ${share(available + used)}%, hsl(var(--accent)) 0)`;
+  return <Card className="flex flex-col">
+    <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+      <CardTitle>Shared AI credits</CardTitle>
+      {children && <span className="text-xs text-muted-foreground">All time</span>}
+    </CardHeader>
+    <CardContent className="flex flex-1 flex-col gap-4 text-sm">
+      <div className="flex flex-wrap items-center gap-5 sm:gap-7">
+        <div aria-hidden="true" className="grid size-28 shrink-0 place-items-center rounded-full bg-muted p-3"
+          style={{ backgroundImage: total ? ring : undefined }}>
+          <div className="flex size-full flex-col items-center justify-center rounded-full bg-card">
+            {total ? <>
+              <strong className="text-xl tabular-nums">{Math.round(share(available))}%</strong>
+              <span className="text-xs text-muted-foreground">available</span>
+            </> : <Wallet className="size-6 text-muted-foreground" />}
+          </div>
+        </div>
+        <dl className="min-w-36 flex-1 space-y-2 tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <dt className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-success" />Available</dt>
+            <dd className="break-all font-semibold">{number.format(available)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-primary" />Used</dt>
+            <dd className="break-all font-semibold">{number.format(used)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="flex items-center gap-2"><span className="size-2.5 rounded-sm bg-accent" />Reserved</dt>
+            <dd className="break-all font-semibold">{number.format(reserved)}</dd>
+          </div>
+        </dl>
+      </div>
+      {children && <>
+        <CardDescription>Managed AI reserves credits until the cost is confirmed. Unused credits carry over.
+          Your own API key uses no credits.</CardDescription>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+          <span className="text-muted-foreground">{number.format(included)} purchased</span>
+          {children}
+        </div>
+      </>}
+    </CardContent>
+  </Card>;
 }

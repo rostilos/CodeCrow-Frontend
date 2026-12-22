@@ -1,5 +1,8 @@
+import { severityStyle } from "@/components/ui/severity";
+import { Link, useNavigate } from "react-router-dom";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   BookOpenCheck,
   Database,
@@ -184,11 +187,11 @@ const getQualityScoreClass = (score: QualityScore | null) => {
   switch (score) {
     case "A+":
     case "A":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+      return "border-emerald-500/30 bg-emerald-500/10 text-success";
     case "B":
-      return "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400";
+      return "border-blue-500/30 bg-blue-500/10 text-accent";
     case "C":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+      return "border-amber-500/30 bg-amber-500/10 text-warning";
     case "D":
     case "F":
       return "border-destructive/30 bg-destructive/10 text-destructive";
@@ -224,7 +227,7 @@ const getRagState = (project: Project) => {
     return {
       label: "RAG unavailable",
       className:
-        "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+        "border-amber-500/30 bg-amber-500/10 text-warning",
     };
   }
 
@@ -233,14 +236,14 @@ const getRagState = (project: Project) => {
     return {
       label: "RAG indexed",
       className:
-        "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+        "border-emerald-500/30 bg-emerald-500/10 text-success",
     };
   }
   if (status === "INDEXING" || status === "UPDATING") {
     return {
       label: status === "INDEXING" ? "RAG indexing" : "RAG updating",
       className:
-        "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+        "border-blue-500/30 bg-blue-500/10 text-accent",
     };
   }
   if (status === "FAILED") {
@@ -254,12 +257,12 @@ const getRagState = (project: Project) => {
     ? {
         label: "RAG indexed",
         className:
-          "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+          "border-emerald-500/30 bg-emerald-500/10 text-success",
       }
     : {
         label: "RAG not indexed",
         className:
-          "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+          "border-amber-500/30 bg-amber-500/10 text-warning",
       };
 };
 
@@ -351,7 +354,7 @@ function ProjectFiltersPanel({
             updateFilter("issueCount", value as IssueCountFilter)
           }
         >
-          <SelectTrigger className="h-10 bg-background">
+          <SelectTrigger aria-label="Issue count" className="h-10 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -378,7 +381,7 @@ function ProjectFiltersPanel({
             )
           }
         >
-          <SelectTrigger className="h-10 bg-background">
+          <SelectTrigger aria-label="Quality score" className="h-10 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -405,7 +408,7 @@ function ProjectFiltersPanel({
             updateFilter("configuration", value as ConfigurationFilter)
           }
         >
-          <SelectTrigger className="h-10 bg-background">
+          <SelectTrigger aria-label="Configuration" className="h-10 bg-background">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -427,7 +430,7 @@ function ProjectFiltersPanel({
               updateFilter("status", value as ProjectStatusFilter)
             }
           >
-            <SelectTrigger className="h-10 bg-background">
+            <SelectTrigger aria-label="Status" className="h-10 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -446,7 +449,7 @@ function ProjectFiltersPanel({
             value={filters.provider}
             onValueChange={(value) => updateFilter("provider", value)}
           >
-            <SelectTrigger className="h-10 bg-background">
+            <SelectTrigger aria-label="Provider" className="h-10 bg-background">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -742,71 +745,15 @@ export default function ProjectManagement() {
   };
 
   if (loading && projects.length === 0) {
-    return (
-      <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 w-full">
-          <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-            <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-              <div className="flex items-center gap-5">
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner">
-                  <FolderKanban className="h-8 w-8 text-primary" />
-                </div>
-                <div className="space-y-2">
-                  <div className="h-8 w-48 animate-pulse rounded bg-muted/60" />
-                  <div className="h-4 w-80 max-w-full animate-pulse rounded bg-muted/50" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="container mx-auto px-4 lg:px-8 py-8 space-y-6">
-            <div className="h-16 animate-pulse rounded-2xl bg-muted/50" />
-            <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-              <div className="hidden h-96 animate-pulse rounded-2xl bg-muted/50 lg:block" />
-              <div className="space-y-3">
-                {[...Array(5)].map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-32 animate-pulse rounded-xl bg-muted/50"
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-      {/* Keep the same dashboard page background used by AI/VCS settings. */}
-      <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 w-full">
-        <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-          <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner">
-                  <FolderKanban className="h-8 w-8 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-                    Projects
-                  </h1>
-                  <p className="text-base text-muted-foreground font-medium mt-1">
-                    Manage your workspace projects and overview quality metrics
-                  </p>
-                </div>
-              </div>
-              {canManageWorkspace() && (
+    <div className="app-page">
+      <PageHeader
+        title="Projects"
+        description="Review project health, issues and repository connections."
+        actions={canManageWorkspace() && (
                 <Button
                   onClick={() => navigate(routes.projectImport())}
                   className="flex items-center space-x-2"
@@ -815,12 +762,9 @@ export default function ProjectManagement() {
                   <span>New Project</span>
                 </Button>
               )}
-            </div>
-          </div>
-        </div>
+      />
 
-        <div className="container mx-auto px-4 lg:px-8 py-8 space-y-6">
-          <div className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-card/50 p-3 shadow-sm backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+          <div className="app-toolbar">
             <div className="relative w-full sm:max-w-xl">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -829,7 +773,7 @@ export default function ProjectManagement() {
                 placeholder="Search projects, repositories, branches, or connections..."
                 value={projectSearchQuery}
                 onChange={(event) => setProjectSearchQuery(event.target.value)}
-                className="h-11 rounded-xl bg-background/80 pl-10"
+                className="h-11 pl-10"
               />
             </div>
 
@@ -848,7 +792,7 @@ export default function ProjectManagement() {
                 )}
               </Button>
 
-              <div className="flex h-11 items-center gap-2 rounded-xl border border-border/60 bg-background/70 px-2.5">
+              <div className="flex h-11 items-center gap-2 rounded-lg border bg-card px-2.5">
                 <span className="hidden whitespace-nowrap text-xs font-medium text-muted-foreground sm:inline">
                   Per page
                 </span>
@@ -872,8 +816,8 @@ export default function ProjectManagement() {
             </div>
           </div>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-            <aside className="sticky top-28 hidden rounded-2xl border border-border/50 bg-card/60 p-5 shadow-sm backdrop-blur-xl lg:block">
+          <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+            <aside className="ui-panel sticky top-20 hidden p-4 lg:block">
               <ProjectFiltersPanel
                 filters={filters}
                 providers={providers}
@@ -883,7 +827,7 @@ export default function ProjectManagement() {
               />
             </aside>
 
-            <main className="min-w-0 space-y-4">
+            <section className="min-w-0 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-muted-foreground">
                   <span className="font-semibold text-foreground">
@@ -938,7 +882,7 @@ export default function ProjectManagement() {
                 </Card>
               ) : (
                 <div className="space-y-3">
-                  {visibleProjects.map((project, index) => {
+                  {visibleProjects.map((project) => {
                     const stats = project.defaultBranchStats;
                     const qualityScore = getQualityScore(project);
                     const ragState = getRagState(project);
@@ -949,11 +893,7 @@ export default function ProjectManagement() {
                     return (
                       <Card
                         key={project.id}
-                        className="group relative cursor-pointer overflow-hidden border-border bg-card transition-all duration-200 hover:border-primary/40 hover:shadow-md animate-in fade-in slide-in-from-bottom-2"
-                        style={{
-                          animationFillMode: "both",
-                          animationDelay: `${index * 35}ms`,
-                        }}
+                        className="app-item group cursor-pointer"
                         onClick={() =>
                           navigate(
                             routes.projectDetail(
@@ -971,7 +911,8 @@ export default function ProjectManagement() {
                               <div className="min-w-0">
                                 <div className="flex min-w-0 items-center gap-2">
                                   <h2 className="truncate text-base font-semibold transition-colors group-hover:text-primary">
-                                    {project.name}
+                                    <Link to={routes.projectDetail(project.namespace || project.id)}
+                                      onClick={event => event.stopPropagation()}>{project.name}</Link>
                                   </h2>
                                   <span
                                     className={`h-2 w-2 shrink-0 rounded-full ${
@@ -1011,7 +952,7 @@ export default function ProjectManagement() {
                               </div>
                             </div>
 
-                            <div className="w-full shrink-0 rounded-xl border border-border bg-muted/20 px-3 py-2.5 sm:w-[320px]">
+                            <div className="w-full shrink-0 rounded-lg bg-muted/60 px-3 py-2.5 sm:w-[292px]">
                               <div className="mb-2 flex items-center justify-between">
                                 <span className="text-xs font-semibold text-foreground">
                                   Issues
@@ -1028,34 +969,24 @@ export default function ProjectManagement() {
                                   <p className="text-xl font-bold leading-none text-foreground">
                                     {stats?.totalIssues ?? "—"}
                                   </p>
-                                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">
+                                  <p className="mt-1 text-xs font-medium text-muted-foreground">
                                     Total
                                   </p>
                                 </div>
-                                <div>
-                                  <p className="text-lg font-semibold leading-none text-destructive">
-                                    {stats?.highSeverityCount ?? "—"}
-                                  </p>
-                                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">
-                                    High
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-lg font-semibold leading-none text-amber-500">
-                                    {stats?.mediumSeverityCount ?? "—"}
-                                  </p>
-                                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">
-                                    Medium
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-lg font-semibold leading-none text-sky-500">
-                                    {stats?.lowSeverityCount ?? "—"}
-                                  </p>
-                                  <p className="mt-1 text-[10px] font-medium text-muted-foreground">
-                                    Low
-                                  </p>
-                                </div>
+                                {([
+                                  ["HIGH", stats?.highSeverityCount],
+                                  ["MEDIUM", stats?.mediumSeverityCount],
+                                  ["LOW", stats?.lowSeverityCount],
+                                ] as const).map(([level, count]) => (
+                                  <div key={level} style={{ color: severityStyle[level].color }}>
+                                    <p className="text-xl font-semibold leading-none tabular-nums">
+                                      {count ?? "—"}
+                                    </p>
+                                    <p className="mt-1 text-xs font-medium">
+                                      {severityStyle[level].label}
+                                    </p>
+                                  </div>
+                                ))}
                               </div>
                             </div>
 
@@ -1160,7 +1091,7 @@ export default function ProjectManagement() {
                     {Math.min((currentPage + 1) * pageSize, totalElements)} of{" "}
                     {totalElements}
                   </p>
-                  <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-card/50 p-1.5">
+                  <div className="flex items-center gap-1 rounded-xl border border-border bg-card p-1.5">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -1205,10 +1136,8 @@ export default function ProjectManagement() {
                   </div>
                 </div>
               )}
-            </main>
+            </section>
           </div>
-        </div>
-      </div>
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
         <SheetContent side="left" className="overflow-y-auto">

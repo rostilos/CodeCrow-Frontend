@@ -1,75 +1,15 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import {
-  useParams,
-  useNavigate,
-  useSearchParams,
-  Link,
-} from "react-router-dom";
-import {
-  jobApi,
-  Job,
-  JobLog,
-  JobStatus,
-  JobType,
-  JobFilters,
-} from "@/api_service/job/jobApi";
+import { PageHeader } from "@/components/ui/page-header";
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { jobApi, Job, JobStatus, JobType, JobFilters } from "@/api_service/job/jobApi";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { JobStatusBadge } from "@/components/JobStatusBadge";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { PageControls } from "@/components/ui/page-controls";
+import { JobFilterControls, JobTable } from "@/components/ui/job-table";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  Play,
-} from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
-
-const JobTypeBadge = ({ type }: { type: JobType }) => {
-  const labels: Record<JobType, string> = {
-    PR_ANALYSIS: "PR Analysis",
-    BRANCH_ANALYSIS: "Branch Analysis",
-    BRANCH_RECONCILIATION: "Branch Reconciliation",
-    REPOSITORY_INDEX_BUILD: "Repository Index Build",
-    MANUAL_ANALYSIS: "Manual Analysis",
-    REPO_SYNC: "Repo Sync",
-    SUMMARIZE_COMMAND: "Summarize",
-    ASK_COMMAND: "Ask",
-    ANALYZE_COMMAND: "Analyze",
-    REVIEW_COMMAND: "Review",
-    QA_DOC_COMMAND: "QA documentation",
-    IGNORED_COMMENT: "Ignored Comment",
-  };
-
-  return <Badge variant="outline">{labels[type] || type}</Badge>;
-};
-
-const formatDuration = (ms?: number): string => {
-  if (!ms) return "-";
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(0);
-  return `${minutes}m ${seconds}s`;
-};
+import { ChevronLeft, RefreshCw } from "lucide-react";
 
 export default function JobsPage() {
   const { namespace } = useParams<{ namespace: string }>();
@@ -117,11 +57,7 @@ export default function JobsPage() {
         ...(typeFilter !== "ALL" && { type: typeFilter }),
       };
 
-      const response = await jobApi.listProjectJobs(
-        currentWorkspace.slug,
-        namespace,
-        filters,
-      );
+      const response = await jobApi.listProjectJobs(currentWorkspace.slug, namespace, filters);
       setJobs(response.jobs);
       setTotalPages(response.totalPages);
       setTotalElements(response.totalElements);
@@ -138,9 +74,7 @@ export default function JobsPage() {
 
   // Auto-refresh for running jobs
   useEffect(() => {
-    const hasRunningJobs = jobs.some(
-      (j) => j.status === "RUNNING" || j.status === "PENDING",
-    );
+    const hasRunningJobs = jobs.some((j) => j.status === "RUNNING" || j.status === "PENDING");
     if (!hasRunningJobs) return;
 
     const interval = setInterval(fetchJobs, 5000);
@@ -151,16 +85,9 @@ export default function JobsPage() {
     return routes.projectJobDetail(namespace!, jobId);
   };
 
-  const handleJobClick = (e: React.MouseEvent, jobId: string) => {
-    // Allow ctrl+click and middle-click to open in new tab
-    if (e.ctrlKey || e.metaKey || e.button === 1) return;
-    e.preventDefault();
-    navigate(getJobUrl(jobId));
-  };
-
   if (loading && jobs.length === 0) {
     return (
-      <div className="container mx-auto py-6 space-y-4">
+      <div className="app-page">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -168,77 +95,29 @@ export default function JobsPage() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(routes.projectDetail(namespace!))}
-          >
+    <div className="app-page">
+      <div className="app-toolbar">
+        <div className="flex min-w-0 flex-wrap items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => navigate(routes.projectDetail(namespace!))}>
             <ChevronLeft className="h-4 w-4 mr-1" />
             Back to Project
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Jobs</h1>
-            <p className="text-muted-foreground">
-              View and monitor background jobs for this project
-            </p>
+            <PageHeader title="Jobs" description="View and monitor background jobs for this project" />
           </div>
         </div>
         <Button onClick={fetchJobs} variant="outline" size="sm">
-          <RefreshCw
-            className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
-          />
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-4">
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => {
-            updateSearchParams({ status: v === "ALL" ? null : v, page: null });
-          }}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="RUNNING">Running</SelectItem>
-            <SelectItem value="COMPLETED">Completed</SelectItem>
-            <SelectItem value="FAILED">Failed</SelectItem>
-            <SelectItem value="PENDING">Pending</SelectItem>
-            <SelectItem value="CANCELLED">Cancelled</SelectItem>
-            <SelectItem value="SKIPPED">Skipped</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={typeFilter}
-          onValueChange={(v) => {
-            updateSearchParams({ type: v === "ALL" ? null : v, page: null });
-          }}
-        >
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Types</SelectItem>
-            <SelectItem value="PR_ANALYSIS">PR Analysis</SelectItem>
-            <SelectItem value="BRANCH_ANALYSIS">Branch Analysis</SelectItem>
-            <SelectItem value="REPOSITORY_INDEX_BUILD">
-              Repository Index Build
-            </SelectItem>
-            <SelectItem value="SUMMARIZE_COMMAND">Summarize Command</SelectItem>
-            <SelectItem value="ASK_COMMAND">Ask Command</SelectItem>
-            <SelectItem value="ANALYZE_COMMAND">Analyze Command</SelectItem>
-            <SelectItem value="REVIEW_COMMAND">Review Command</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <JobFilterControls
+        status={statusFilter}
+        type={typeFilter}
+        onStatus={(value) => updateSearchParams({ status: value === "ALL" ? null : value, page: null })}
+        onType={(value) => updateSearchParams({ type: value === "ALL" ? null : value, page: null })}
+      />
 
       {error && (
         <Card className="border-destructive">
@@ -248,137 +127,19 @@ export default function JobsPage() {
         </Card>
       )}
 
-      {/* Jobs Table */}
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Job</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Trigger</TableHead>
-                <TableHead>Progress</TableHead>
-                <TableHead>Duration</TableHead>
-                <TableHead>Created</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {jobs.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    No jobs found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                jobs.map((job) => (
-                  <TableRow
-                    key={job.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={(e) => handleJobClick(e, job.id)}
-                    onAuxClick={(e) => {
-                      if (e.button === 1) {
-                        window.open(getJobUrl(job.id), "_blank");
-                      }
-                    }}
-                  >
-                    <TableCell>
-                      <Link
-                        to={getJobUrl(job.id)}
-                        onClick={(e) => e.preventDefault()}
-                        className="block"
-                      >
-                        <p className="font-medium">{job.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {job.branchName && `Branch: ${job.branchName}`}
-                          {job.prNumber && ` • PR #${job.prNumber}`}
-                          {job.commitHash &&
-                            ` • ${job.commitHash.substring(0, 7)}`}
-                        </p>
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <JobTypeBadge type={job.jobType} />
-                    </TableCell>
-                    <TableCell>
-                      <JobStatusBadge status={job.status} />
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm capitalize">
-                        {job.triggerSource.toLowerCase()}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      {job.status === "RUNNING" &&
-                      job.progress !== undefined ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-primary transition-all"
-                              style={{ width: `${job.progress}%` }}
-                            />
-                          </div>
-                          <span className="text-xs">{job.progress}%</span>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{formatDuration(job.durationMs)}</TableCell>
-                    <TableCell>
-                      <span
-                        className="text-sm"
-                        title={format(new Date(job.createdAt), "PPpp")}
-                      >
-                        {formatDistanceToNow(new Date(job.createdAt), {
-                          addSuffix: true,
-                        })}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <JobTable jobs={jobs} getJobUrl={getJobUrl} showTrigger />
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="app-toolbar">
           <p className="text-sm text-muted-foreground">
             Showing {jobs.length} of {totalElements} jobs
           </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page === 0}
-              onClick={() =>
-                updateSearchParams({
-                  page: page - 1 <= 0 ? null : String(page - 1),
-                })
-              }
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-            <span className="text-sm">
-              Page {page + 1} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages - 1}
-              onClick={() => updateSearchParams({ page: String(page + 1) })}
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+          <PageControls
+            page={page}
+            total={totalPages}
+            onChange={(next) => updateSearchParams({ page: next <= 0 ? null : String(next) })}
+          />
         </div>
       )}
     </div>

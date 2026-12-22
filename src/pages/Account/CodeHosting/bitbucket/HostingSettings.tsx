@@ -1,3 +1,6 @@
+import { SettingsLayout } from "@/components/ui/settings-layout";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import {
   Card,
   CardContent,
@@ -19,7 +22,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible.tsx";
-import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
   AlertCircle,
   CheckCircle,
@@ -33,7 +35,6 @@ import {
   Link2,
   Loader2,
   Plus,
-  RefreshCw,
   Settings,
   Sparkles,
   Trash2,
@@ -70,7 +71,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import GitHubHostingSettings from "@/pages/Account/CodeHosting/github/GitHubHostingSettings.tsx";
 import GitLabHostingSettings from "@/pages/Account/CodeHosting/gitlab/GitLabHostingSettings.tsx";
-import { cn } from "@/lib/utils";
 import { adminSettingsService } from "@/api_service/admin/adminSettingsService";
 import type { VcsProviderAvailability } from "@/api_service/admin/adminSettings.interface";
 
@@ -456,82 +456,7 @@ export default function HostingSettings() {
   };
 
   if (isFetchingData) {
-    return (
-      <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-        {/* Background decorative elements */}
-        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 w-full">
-          {/* Page Header */}
-          <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-            <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                  <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner block">
-                    <Cloud className="h-8 w-8 text-primary" />
-                  </div>
-                  <div className="space-y-2">
-                    <Skeleton className="h-8 w-64" />
-                    <Skeleton className="h-4 w-96 max-w-full" />
-                  </div>
-                </div>
-              </div>
-              <div className="mt-8">
-                <div className="flex space-x-2 border-b border-border/40 pb-px">
-                  {[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-24 rounded-t-lg rounded-b-none" />)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Main Content */}
-          <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-2">
-                  <Skeleton className="h-6 w-48" />
-                  <Skeleton className="h-4 w-96 max-w-full" />
-                </div>
-                <Skeleton className="h-10 w-32" />
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {[1, 2].map((i) => (
-                  <Card key={i} className="group overflow-hidden rounded-2xl border-white/10 dark:border-white/5 bg-white/40 dark:bg-black/40 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)]">
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div className="flex items-center gap-3">
-                          <Skeleton className="h-10 w-10 rounded-xl" />
-                          <div className="space-y-2">
-                            <Skeleton className="h-5 w-32" />
-                            <Skeleton className="h-4 w-24" />
-                          </div>
-                        </div>
-                        <Skeleton className="h-6 w-20 rounded-full" />
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <div className="p-3 bg-background/30 rounded-xl border border-border/30 space-y-2">
-                          <Skeleton className="h-4 w-32" />
-                          <Skeleton className="h-4 w-24" />
-                        </div>
-                        <div className="flex gap-2 justify-end">
-                          <Skeleton className="h-9 w-24" />
-                          <Skeleton className="h-9 w-24" />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const createBitbucketConnection = () => {
@@ -595,9 +520,6 @@ export default function HostingSettings() {
         return <Badge variant="outline">{type}</Badge>;
     }
   };
-
-  const hasNoConnections =
-    manualConnections.length === 0 && appConnections.length === 0;
 
   // Provider callbacks historically used `provider` while the settings page
   // navigation used `tab`. Accept both so callback continuations mount the
@@ -941,13 +863,11 @@ export default function HostingSettings() {
             App Connections
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {appConnections.map((connection, index) => (
+            {appConnections.map((connection) => (
               <Card
                 key={connection.id}
-                className="group cursor-pointer transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1.5 border-border/50 hover:border-primary/40 flex flex-col bg-card/60 backdrop-blur-xl overflow-hidden relative animate-in fade-in slide-in-from-bottom-8"
-                style={{ animationFillMode: "both", animationDelay: `${index * 50}ms` }}
+                className="app-item group cursor-pointer"
               >
-                <div className="pointer-events-none absolute top-0 left-0 z-20 w-full h-1 bg-gradient-to-r from-blue-500/60 via-blue-500 to-blue-500/60 opacity-80 group-hover:opacity-100 bg-[length:200%_auto] transition-all duration-500 group-hover:animate-pulse" />
                 <CardHeader className="pb-3 pt-5 px-5 relative z-10">
                   <CardTitle className="mb-2 flex items-center justify-between">
                     <div className="flex-1 min-w-0">
@@ -1074,13 +994,11 @@ export default function HostingSettings() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {manualConnections.map((connection, index) => (
+            {manualConnections.map((connection) => (
               <Card
                 key={connection.id}
-                className="group cursor-pointer transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1.5 border-border/50 hover:border-primary/40 flex flex-col bg-card/60 backdrop-blur-xl overflow-hidden relative animate-in fade-in slide-in-from-bottom-8"
-                style={{ animationFillMode: "both", animationDelay: `${index * 50}ms` }}
+                className="app-item group cursor-pointer"
               >
-                <div className="pointer-events-none absolute top-0 left-0 z-20 w-full h-1 bg-gradient-to-r from-gray-500/60 via-gray-500 to-gray-500/60 opacity-80 group-hover:opacity-100 bg-[length:200%_auto] transition-all duration-500 group-hover:animate-pulse" />
                 <CardHeader className="pb-3 pt-5 px-5 relative z-10">
                   <CardTitle className="mb-2 flex items-center justify-between">
                     <div className="flex-1 min-w-0">
@@ -1162,65 +1080,15 @@ export default function HostingSettings() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-      {/* Background decorative elements */}
-      <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="app-page">
+      <PageHeader
+        title="VCS Connections"
+        description="Manage your code hosting connections"
+      />
 
-      {/* Main Content Wrapper */}
-      <div className="relative z-10 w-full">
-        {/* Page Header */}
-        <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-          <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner">
-                  <GitBranch className="h-8 w-8 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-                    VCS Connections
-                  </h1>
-                  <p className="text-base text-muted-foreground font-medium mt-1">
-                    Manage your code hosting connections
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
-          <div className="flex flex-col lg:flex-row gap-6">
-            {/* Left Side Navigation */}
-            <nav className="lg:w-64 shrink-0">
-              <div className="lg:sticky lg:top-6 space-y-1 bg-card rounded-lg border p-2">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => handleNavClick(item.id)}
-                      className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors text-left",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
-
-            {/* Main Content */}
-            <main className="flex-1 min-w-0">{renderContent()}</main>
-          </div>
+          <SettingsLayout items={navItems} active={activeTab} onSelect={handleNavClick}>
+            {renderContent()}
+          </SettingsLayout>
 
           {/* Delete Confirmation Dialog */}
           <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -1245,8 +1113,6 @@ export default function HostingSettings() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
-      </div>
     </div>
   );
 }

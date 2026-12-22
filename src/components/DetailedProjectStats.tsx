@@ -1,27 +1,27 @@
-import { useState, useEffect, useRef } from 'react';
+import { Metric, MetricGroup } from "@/components/ui/metric";
+import { SeverityBadge, severityColor, severityStyle, type Severity } from "@/components/ui/severity";
+import { IssueSummary, SeverityDistribution } from "@/components/ui/issue-summary";
+import { useState, useEffect } from 'react';
 import {
-    AlertTriangle,
-    ShieldAlert,
-    AlertCircle,
-    Info,
     TrendingUp,
     Calendar,
     GitBranch,
     Activity,
     BarChart3,
-    CheckCircle2,
     FileCode,
-    Percent,
-    Clock,
-    Target
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { ProjectStatsData } from './ProjectStats';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from 'recharts';
 import { analysisService, AnalysisTrendData, BranchIssuesTrendPoint } from '@/api_service/analysis/analysisService';
 import { format } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -74,7 +74,7 @@ interface DetailedProjectStatsProps {
     workspaceSlug: string;
     projectNamespace: string;
     branchName?: string;
-    onSeverityClick?: (severity: 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO') => void;
+    onSeverityClick?: (severity: Severity) => void;
     onViewAllIssues?: () => void;
     onViewResolvedIssues?: () => void;
     onFileClick?: (filename: string) => void;
@@ -137,39 +137,6 @@ export default function DetailedProjectStats({
         fetchTrendData();
     }, [workspaceSlug, projectNamespace, branchName, timeframe, chartType]);
 
-    const getSeverityColor = (severity: string) => {
-        switch (severity) {
-            case 'critical':
-            case 'high':
-                return 'hsl(var(--destructive) / 0.8)';
-            case 'medium':
-                return 'hsl(var(--warning))';
-            case 'low':
-                return 'hsl(var(--muted-foreground))';
-            case 'info':
-                return 'hsl(var(--primary) / 0.6)';
-            default:
-                return 'hsl(var(--muted-foreground))';
-        }
-    };
-
-    const getSeverityIcon = (severity: string, className: string = "h-4 w-4") => {
-        switch (severity) {
-            case 'critical':
-                return <ShieldAlert className={className} style={{ color: getSeverityColor('critical') }} />;
-            case 'high':
-                return <AlertTriangle className={className} style={{ color: getSeverityColor('high') }} />;
-            case 'medium':
-                return <AlertCircle className={className} style={{ color: getSeverityColor('medium') }} />;
-            case 'low':
-                return <Info className={className} style={{ color: getSeverityColor('low') }} />;
-            case 'info':
-                return <Info className={className} style={{ color: getSeverityColor('info') }} />;
-            default:
-                return null;
-        }
-    };
-
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'completed':
@@ -185,356 +152,85 @@ export default function DetailedProjectStats({
     };
 
     const totalIssuesByType = (stats.securityIssues || 0) + (stats.qualityIssues || 0) + (stats.performanceIssues || 0) + (stats.styleIssues || 0);
+    const resolved = stats.resolvedIssuesCount || 0;
+    const percentage = (count: number, total: number) => total > 0 ? (count / total) * 100 : 0;
+    const resolutionRate = percentage(resolved, stats.totalIssues + resolved);
+    const highRate = percentage(stats.highIssues, stats.totalIssues);
+    const counts = { HIGH: stats.highIssues, MEDIUM: stats.mediumIssues, LOW: stats.lowIssues, INFO: stats.infoIssues };
+    const issueTypes = [
+        ['Security', stats.securityIssues || 0],
+        ['Quality', stats.qualityIssues || 0],
+        ['Performance', stats.performanceIssues || 0],
+        ['Style', stats.styleIssues || 0],
+    ] as const;
     const recentAnalyses = stats.recentAnalyses?.filter((analysis) => analysis.status !== 'partial') || [];
 
     return (
         <div className="space-y-6">
-            {/* Summary Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                {onViewAllIssues && (
-                    <Card
-                        className="bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-primary cursor-pointer hover:shadow-md hover:bg-card/80 transition-all duration-300 hover:-translate-y-0.5"
-                        onClick={onViewAllIssues}
-                    >
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Open Issues</p>
-                                    <p className="text-2xl font-bold mt-1">{stats.totalIssues}</p>
-                                </div>
-                                <div className="p-2 rounded-lg bg-primary/10">
-                                    <Activity className="h-5 w-5 text-primary" />
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
-                <Card
-                    className={cn(
-                        "bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-destructive/80 transition-all duration-300",
-                        onSeverityClick && "cursor-pointer hover:shadow-md hover:bg-card/80 hover:-translate-y-0.5"
-                    )}
-                    onClick={() => onSeverityClick?.('HIGH')}
-                >
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">High</p>
-                                <p className="text-2xl font-bold mt-1">{stats.highIssues}</p>
-                            </div>
-                            <div className="p-2 rounded-lg bg-destructive/10">
-                                {getSeverityIcon('high', 'h-5 w-5')}
-                            </div>
-                        </div>
+            <IssueSummary
+                total={stats.totalIssues}
+                counts={counts}
+                resolved={resolved}
+                onAll={onViewAllIssues}
+                onSeverity={onSeverityClick}
+                onResolved={onViewResolvedIssues}
+            />
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Open issues by severity</CardTitle>
+                        <CardDescription className="truncate">
+                            {branchName ? `Branch · ${branchName}` : 'All branches'}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <SeverityDistribution counts={counts} />
                     </CardContent>
                 </Card>
-
-                <Card
-                    className={cn(
-                        "bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-warning transition-all duration-300",
-                        onSeverityClick && "cursor-pointer hover:shadow-md hover:bg-card/80 hover:-translate-y-0.5"
-                    )}
-                    onClick={() => onSeverityClick?.('MEDIUM')}
-                >
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Medium</p>
-                                <p className="text-2xl font-bold mt-1">{stats.mediumIssues}</p>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Issue types</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        {issueTypes.map(([label, count]) => (
+                            <div key={label} className="flex items-center gap-3 text-sm">
+                                <span className="w-24">{label}</span>
+                                <Progress aria-label={label} value={percentage(count, totalIssuesByType)}
+                                    className="h-2 flex-1" />
+                                <span className="min-w-7 text-right font-semibold tabular-nums">{count}</span>
                             </div>
-                            <div className="p-2 rounded-lg bg-warning/10">
-                                {getSeverityIcon('medium', 'h-5 w-5')}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={cn(
-                        "bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-muted-foreground/30 transition-all duration-300",
-                        onSeverityClick && "cursor-pointer hover:shadow-md hover:bg-card/80 hover:-translate-y-0.5"
-                    )}
-                    onClick={() => onSeverityClick?.('LOW')}
-                >
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Low</p>
-                                <p className="text-2xl font-bold mt-1">{stats.lowIssues}</p>
-                            </div>
-                            <div className="p-2 rounded-lg bg-muted">
-                                {getSeverityIcon('low', 'h-5 w-5')}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card
-                    className={cn(
-                        "bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-blue-400/50 transition-all duration-300",
-                        onSeverityClick && "cursor-pointer hover:shadow-md hover:bg-card/80 hover:-translate-y-0.5"
-                    )}
-                    onClick={() => onSeverityClick?.('INFO')}
-                >
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Info</p>
-                                <p className="text-2xl font-bold mt-1">{stats.infoIssues}</p>
-                            </div>
-                            <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                                {getSeverityIcon('info', 'h-5 w-5')}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Resolved Issues Card */}
-                <Card
-                    className={cn(
-                        "bg-card/60 backdrop-blur-md border-border/50 shadow-sm border-l-8 border-l-green-500 transition-all duration-300",
-                        onViewResolvedIssues && "cursor-pointer hover:shadow-md hover:bg-card/80 hover:-translate-y-0.5"
-                    )}
-                    onClick={onViewResolvedIssues}
-                >
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Resolved</p>
-                                <p className="text-2xl font-bold mt-1 text-green-600">{stats.resolvedIssuesCount || 0}</p>
-                            </div>
-                            <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                                <CheckCircle2 className="h-5 w-5 text-green-600" />
-                            </div>
-                        </div>
+                        ))}
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Analysis Overview Card */}
-            <Card className="bg-card/60 backdrop-blur-md border-border/50 shadow-lg overflow-hidden relative">
-                {/* Subtle top glow */}
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/30 via-primary/50 to-primary/30" />
-                <CardHeader className="pb-4">
-                    <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-muted">
-                            <BarChart3 className="h-4 w-4" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-base">Analysis Overview</CardTitle>
-                            <CardDescription className="text-xs mt-0.5">
-                                {stats.totalIssues} issues found across all branches
-                            </CardDescription>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid md:grid-cols-2 gap-8">
-                        {/* Severity Distribution */}
-                        <div>
-                            <h4 className="text-sm font-medium mb-4">Severity Distribution</h4>
-                            <div className="space-y-4">
-                                <div>
-                                    <div className="flex items-center justify-between mb-1.5">
-                                        <span className="text-sm text-muted-foreground">High Issues</span>
-                                        <span className="text-sm font-medium">{stats.highIssues}</span>
-                                    </div>
-                                    <Progress
-                                        value={stats.totalIssues > 0 ? (stats.highIssues / stats.totalIssues) * 100 : 0}
-                                        className="h-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <div className="flex items-center justify-between mb-1.5">
-                                        <span className="text-sm text-muted-foreground">Medium Issues</span>
-                                        <span className="text-sm font-medium">{stats.mediumIssues}</span>
-                                    </div>
-                                    <Progress
-                                        value={stats.totalIssues > 0 ? (stats.mediumIssues / stats.totalIssues) * 100 : 0}
-                                        className="h-2"
-                                    />
-                                </div>
-
-                                <div>
-                                    <div className="flex items-center justify-between mb-1.5">
-                                        <span className="text-sm text-muted-foreground">Low Issues</span>
-                                        <span className="text-sm font-medium">{stats.lowIssues}</span>
-                                    </div>
-                                    <Progress
-                                        value={stats.totalIssues > 0 ? (stats.lowIssues / stats.totalIssues) * 100 : 0}
-                                        className="h-2"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Issue Types */}
-                        <div>
-                            <h4 className="text-sm font-medium mb-4">Issue Types</h4>
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-muted-foreground">Security</span>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-20 bg-muted rounded-full h-2 overflow-hidden">
-                                            <div
-                                                className="bg-destructive h-2 rounded-full transition-all"
-                                                style={{ width: `${totalIssuesByType > 0 ? ((stats.securityIssues || 0) / totalIssuesByType) * 100 : 0}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-sm font-medium w-8 text-right">{stats.securityIssues || 0}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-muted-foreground">Quality</span>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-20 bg-muted rounded-full h-2 overflow-hidden">
-                                            <div
-                                                className="bg-warning h-2 rounded-full transition-all"
-                                                style={{ width: `${totalIssuesByType > 0 ? ((stats.qualityIssues || 0) / totalIssuesByType) * 100 : 0}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-sm font-medium w-8 text-right">{stats.qualityIssues || 0}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-muted-foreground">Performance</span>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-20 bg-muted rounded-full h-2 overflow-hidden">
-                                            <div
-                                                className="bg-primary h-2 rounded-full transition-all"
-                                                style={{ width: `${totalIssuesByType > 0 ? ((stats.performanceIssues || 0) / totalIssuesByType) * 100 : 0}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-sm font-medium w-8 text-right">{stats.performanceIssues || 0}</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm text-muted-foreground">Style</span>
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-20 bg-muted rounded-full h-2 overflow-hidden">
-                                            <div
-                                                className="bg-muted-foreground h-2 rounded-full transition-all"
-                                                style={{ width: `${totalIssuesByType > 0 ? ((stats.styleIssues || 0) / totalIssuesByType) * 100 : 0}%` }}
-                                            />
-                                        </div>
-                                        <span className="text-sm font-medium w-8 text-right">{stats.styleIssues || 0}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
             {/* Detailed Tabs */}
             <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-                <TabsList className="bg-muted/50">
+                <TabsList>
                     <TabsTrigger value="overview">Overview</TabsTrigger>
                     <TabsTrigger value="history">History</TabsTrigger>
                     <TabsTrigger value="files">Top Files</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview" className="mt-4 space-y-4">
-                    {/* Key Metrics Row */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {/* Resolution Rate */}
-                        <Card className="border-l-4 border-l-green-500">
-                            <CardContent className="p-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Resolution Rate</p>
-                                        <p className="text-2xl font-bold mt-1">
-                                            {stats.totalIssues + (stats.resolvedIssuesCount || 0) > 0
-                                                ? `${Math.round(((stats.resolvedIssuesCount || 0) / (stats.totalIssues + (stats.resolvedIssuesCount || 0))) * 100)}%`
-                                                : '0%'}
-                                        </p>
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                                        <Percent className="h-5 w-5 text-green-600" />
-                                    </div>
-                                </div>
-                                <Progress
-                                    value={stats.totalIssues + (stats.resolvedIssuesCount || 0) > 0
-                                        ? ((stats.resolvedIssuesCount || 0) / (stats.totalIssues + (stats.resolvedIssuesCount || 0))) * 100
-                                        : 0}
-                                    className="h-1.5 mt-3"
-                                />
-                            </CardContent>
-                        </Card>
-
-                        {/* High Severity Rate */}
-                        <Card className="border-l-4 border-l-destructive">
-                            <CardContent className="p-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">High Severity %</p>
-                                        <p className="text-2xl font-bold mt-1">
-                                            {stats.totalIssues > 0
-                                                ? `${Math.round((stats.highIssues / stats.totalIssues) * 100)}%`
-                                                : '0%'}
-                                        </p>
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-destructive/10">
-                                        <AlertTriangle className="h-5 w-5 text-destructive" />
-                                    </div>
-                                </div>
-                                <Progress
-                                    value={stats.totalIssues > 0 ? (stats.highIssues / stats.totalIssues) * 100 : 0}
-                                    className="h-1.5 mt-3 [&>div]:bg-destructive"
-                                />
-                            </CardContent>
-                        </Card>
-
-                        {/* Code Quality Score */}
-                        <Card className="border-l-4 border-l-primary">
-                            <CardContent className="p-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Quality Score</p>
-                                        <p className="text-2xl font-bold mt-1">
-                                            {stats.qualityScore || 'N/A'}
-                                        </p>
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-primary/10">
-                                        <Target className="h-5 w-5 text-primary" />
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Last Scan */}
-                        <Card className="border-l-4 border-l-muted-foreground/30">
-                            <CardContent className="p-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Last Scan</p>
-                                        <p className="text-lg font-bold mt-1">
-                                            {stats.lastAnalysisDate
-                                                ? format(new Date(stats.lastAnalysisDate), 'MMM dd')
-                                                : 'Never'}
-                                        </p>
-                                        {stats.lastAnalysisDate && (
-                                            <p className="text-xs text-muted-foreground">
-                                                {format(new Date(stats.lastAnalysisDate), 'HH:mm')}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-muted">
-                                        <Clock className="h-5 w-5 text-muted-foreground" />
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
+                    <MetricGroup className="grid-cols-2 md:grid-cols-4">
+                        <Metric label="Resolution rate" value={`${Math.round(resolutionRate)}%`}>
+                            <Progress aria-label="Resolution rate" value={resolutionRate} className="h-1.5 mt-3 [&>div]:bg-success" />
+                        </Metric>
+                        <Metric label="High severity" value={`${Math.round(highRate)}%`}>
+                            <Progress aria-label="High severity" value={highRate} className="h-1.5 mt-3 [&>div]:bg-destructive" />
+                        </Metric>
+                        <Metric label="Quality score" value={stats.qualityScore || 'N/A'} />
+                        <Metric label="Last scan" value={stats.lastAnalysisDate ? format(new Date(stats.lastAnalysisDate), 'MMM dd') : 'Never'}>
+                            {stats.lastAnalysisDate && (
+                                <span className="text-xs text-muted-foreground">{format(new Date(stats.lastAnalysisDate), 'HH:mm')}</span>
+                            )}
+                        </Metric>
+                    </MetricGroup>
 
                     {/* Trend Chart */}
-                    <Card className="bg-card/60 backdrop-blur-md border-border/50 shadow-lg overflow-hidden relative">
-                        {/* Subtle top glow */}
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/30 via-primary/50 to-primary/30" />
+                    <Card className="overflow-hidden">
                         <CardHeader className="pb-4">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                                 <div>
@@ -555,7 +251,7 @@ export default function DetailedProjectStats({
                                 <div className="flex items-center gap-2">
                                     <Select value={chartType}
                                         onValueChange={(value: 'resolved' | 'issues') => setChartType(value)}>
-                                        <SelectTrigger className="w-[140px] h-9">
+                                        <SelectTrigger aria-label="Trend metric" className="w-[150px] h-9">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -565,7 +261,7 @@ export default function DetailedProjectStats({
                                     </Select>
                                     <Select value={timeframe.toString()}
                                         onValueChange={(value) => setTimeframe(Number(value))}>
-                                        <SelectTrigger className="w-[120px] h-9">
+                                        <SelectTrigger aria-label="Trend timeframe" className="w-[150px] h-9">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -666,15 +362,15 @@ export default function DetailedProjectStats({
                                         },
                                         highSeverityCount: {
                                             label: 'High Severity',
-                                            color: 'hsl(var(--destructive))',
+                                            color: severityStyle.HIGH.color,
                                         },
                                         mediumSeverityCount: {
                                             label: 'Medium Severity',
-                                            color: 'hsl(var(--warning))',
+                                            color: severityStyle.MEDIUM.color,
                                         },
                                         lowSeverityCount: {
                                             label: 'Low Severity',
-                                            color: 'hsl(var(--muted-foreground))',
+                                            color: severityStyle.LOW.color,
                                         },
                                     }}
                                     className="h-[350px]"
@@ -805,9 +501,7 @@ export default function DetailedProjectStats({
                 </TabsContent>
 
                 <TabsContent value="history" className="mt-4 space-y-4">
-                    <Card className="bg-card/60 backdrop-blur-md border-border/50 shadow-lg overflow-hidden relative">
-                        {/* Subtle top glow */}
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/30 via-primary/50 to-primary/30" />
+                    <Card className="overflow-hidden">
                         <CardHeader className="pb-4">
                             <CardTitle className="text-base">Analysis History</CardTitle>
                             <CardDescription className="text-xs">Recent analysis runs and their results</CardDescription>
@@ -859,9 +553,7 @@ export default function DetailedProjectStats({
                 </TabsContent>
 
                 <TabsContent value="files" className="mt-4">
-                    <Card className="bg-card/60 backdrop-blur-md border-border/50 shadow-lg overflow-hidden relative">
-                        {/* Subtle top glow */}
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/30 via-primary/50 to-primary/30" />
+                    <Card className="overflow-hidden">
                         <CardHeader className="pb-4">
                             <div className="flex items-center justify-between">
                                 <div>
@@ -897,35 +589,22 @@ export default function DetailedProjectStats({
                                             >
                                                 {/* Background bar showing relative issue count */}
                                                 <div
-                                                    className={cn(
-                                                        "absolute inset-y-0 left-0 transition-all opacity-10",
-                                                        fileData.severity === 'critical' || fileData.severity === 'high'
-                                                            ? 'bg-destructive'
-                                                            : fileData.severity === 'medium'
-                                                                ? 'bg-warning'
-                                                                : 'bg-muted-foreground'
-                                                    )}
-                                                    style={{ width: `${barWidth}%` }}
+                                                    className="absolute inset-y-0 left-0 opacity-10"
+                                                    style={{ width: `${barWidth}%`, backgroundColor: severityColor(fileData.severity) }}
                                                 />
 
                                                 <div className="flex items-center gap-3 flex-1 min-w-0 relative z-10">
                                                     <div className="flex items-center justify-center w-6 h-6 rounded-md bg-muted text-xs font-medium shrink-0">
                                                         {index + 1}
                                                     </div>
-                                                    <div className="p-1.5 rounded-md bg-muted/80 shrink-0">
-                                                        {getSeverityIcon(fileData.severity, 'h-3.5 w-3.5')}
-                                                    </div>
                                                     <div className="flex-1 min-w-0">
                                                         <p className="font-mono text-sm truncate group-hover:text-primary transition-colors">{fileData.file}</p>
                                                         <p className="text-xs text-muted-foreground">{fileData.issues} issue{fileData.issues !== 1 ? 's' : ''}</p>
                                                     </div>
                                                 </div>
-                                                <Badge
-                                                    variant={fileData.severity === 'critical' || fileData.severity === 'high' ? 'destructive' : 'secondary'}
-                                                    className="shrink-0 ml-2 relative z-10"
-                                                >
-                                                    {fileData.severity}
-                                                </Badge>
+                                                <span className="relative ml-2">
+                                                    <SeverityBadge severity={fileData.severity} />
+                                                </span>
                                             </div>
                                         );
                                     })

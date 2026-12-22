@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
@@ -12,14 +14,11 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
-        </a>
-      </div>
+    <div className="standalone">
+      <main className="ui-panel w-full max-w-lg p-8">
+        <PageHeader eyebrow="Error 404" title="Page not found" description="Check the address or return to CodeCrow." />
+        <Button asChild className="mt-6"><a href="/">Return to home</a></Button>
+      </main>
     </div>
   );
 };

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
@@ -140,8 +141,8 @@ export default function SelectRepoPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="app-form">
+      <div className="app-toolbar">
         <div className="flex items-center space-x-4">
           <Button
             variant="ghost"
@@ -152,12 +153,9 @@ export default function SelectRepoPage() {
             Back
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Select Repository</h1>
-            <p className="text-muted-foreground">
-              {passedProjectName
+            <PageHeader title="Select Repository" description={passedProjectName
                 ? `For project: "${passedProjectName}"`
-                : "Choose repository to bind"}
-            </p>
+                : "Choose repository to bind"} />
           </div>
         </div>
       </div>

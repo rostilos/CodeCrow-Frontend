@@ -1,68 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import {
-  jobApi,
-  Job,
-  JobStatus,
-  JobType,
-  JobFilters,
-} from "@/api_service/job/jobApi";
+import { jobApi, Job, JobStatus, JobType, JobFilters } from "@/api_service/job/jobApi";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { JobStatusBadge } from "@/components/JobStatusBadge";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { PageControls } from "@/components/ui/page-controls";
+import { JobFilterControls, JobTable } from "@/components/ui/job-table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-} from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
-
-const JobTypeBadge = ({ type }: { type: JobType }) => {
-  const labels: Record<JobType, string> = {
-    PR_ANALYSIS: "PR Analysis",
-    BRANCH_ANALYSIS: "Branch Analysis",
-    BRANCH_RECONCILIATION: "Branch Reconciliation",
-    REPOSITORY_INDEX_BUILD: "Repository Index Build",
-    MANUAL_ANALYSIS: "Manual Analysis",
-    REPO_SYNC: "Repo Sync",
-    SUMMARIZE_COMMAND: "Summarize",
-    ASK_COMMAND: "Ask",
-    ANALYZE_COMMAND: "Analyze",
-    REVIEW_COMMAND: "Review",
-    QA_DOC_COMMAND: "QA documentation",
-    IGNORED_COMMENT: "Ignored Comment",
-  };
-
-  return <Badge variant="outline">{labels[type] || type}</Badge>;
-};
-
-const formatDuration = (ms?: number): string => {
-  if (!ms) return "-";
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(0);
-  return `${minutes}m ${seconds}s`;
-};
+import { RefreshCw } from "lucide-react";
 
 interface JobsListProps {
   projectNamespace: string;
@@ -80,7 +26,6 @@ export default function JobsList({
   activeTab,
 }: JobsListProps) {
   const { currentWorkspace } = useWorkspace();
-  const navigate = useNavigate();
   const routes = useWorkspaceRoutes();
 
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -107,15 +52,9 @@ export default function JobsList({
         ...(typeFilter !== "ALL" && { type: typeFilter }),
       };
 
-      const response = await jobApi.listProjectJobs(
-        currentWorkspace.slug,
-        projectNamespace,
-        filters,
-      );
+      const response = await jobApi.listProjectJobs(currentWorkspace.slug, projectNamespace, filters);
       // Filter out IGNORED_COMMENT jobs - they are internal and not useful for users
-      const filteredJobs = response.jobs.filter(
-        (job) => job.jobType !== "IGNORED_COMMENT",
-      );
+      const filteredJobs = response.jobs.filter((job) => job.jobType !== "IGNORED_COMMENT");
       setJobs(filteredJobs);
       setTotalPages(response.totalPages);
       setTotalElements(response.totalElements);
@@ -124,15 +63,7 @@ export default function JobsList({
     } finally {
       setLoading(false);
     }
-  }, [
-    currentWorkspace,
-    projectNamespace,
-    page,
-    pageSize,
-    statusFilter,
-    typeFilter,
-    maxItems,
-  ]);
+  }, [currentWorkspace, projectNamespace, page, pageSize, statusFilter, typeFilter, maxItems]);
 
   useEffect(() => {
     fetchJobs();
@@ -147,9 +78,7 @@ export default function JobsList({
 
   // Auto-refresh for running jobs
   useEffect(() => {
-    const hasRunningJobs = jobs.some(
-      (j) => j.status === "RUNNING" || j.status === "PENDING",
-    );
+    const hasRunningJobs = jobs.some((j) => j.status === "RUNNING" || j.status === "PENDING");
     if (!hasRunningJobs) return;
 
     const interval = setInterval(fetchJobs, 5000);
@@ -160,15 +89,6 @@ export default function JobsList({
     // Include returnTab so we can restore the correct tab when navigating back
     const params = activeTab ? { returnTab: activeTab } : {};
     return routes.projectJobDetail(projectNamespace, jobId, params);
-  };
-
-  const handleJobClick = (e: React.MouseEvent, jobId: string) => {
-    // Allow ctrl+click and middle-click to open in new tab (browser default)
-    if (e.ctrlKey || e.metaKey || e.button === 1) {
-      return;
-    }
-    e.preventDefault();
-    navigate(getJobUrl(jobId));
   };
 
   if (loading && jobs.length === 0) {
@@ -192,158 +112,30 @@ export default function JobsList({
 
   return (
     <div className="space-y-4">
-      {/* Filters and Refresh */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex gap-2 flex-wrap">
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => {
-              setStatusFilter(v as JobStatus | "ALL");
-              setPage(0);
-            }}
-          >
-            <SelectTrigger className="w-32 h-8">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Statuses</SelectItem>
-              <SelectItem value="RUNNING">Running</SelectItem>
-              <SelectItem value="COMPLETED">Completed</SelectItem>
-              <SelectItem value="FAILED">Failed</SelectItem>
-              <SelectItem value="PENDING">Pending</SelectItem>
-              <SelectItem value="CANCELLED">Cancelled</SelectItem>
-              <SelectItem value="SKIPPED">Skipped</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={typeFilter}
-            onValueChange={(v) => {
-              setTypeFilter(v as JobType | "ALL");
-              setPage(0);
-            }}
-          >
-            <SelectTrigger className="w-40 h-8">
-              <SelectValue placeholder="Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Types</SelectItem>
-              <SelectItem value="PR_ANALYSIS">PR Analysis</SelectItem>
-              <SelectItem value="BRANCH_ANALYSIS">Branch Analysis</SelectItem>
-              <SelectItem value="REPOSITORY_INDEX_BUILD">
-                Repository Index Build
-              </SelectItem>
-              <SelectItem value="SUMMARIZE_COMMAND">Summarize</SelectItem>
-              <SelectItem value="ASK_COMMAND">Ask</SelectItem>
-              <SelectItem value="ANALYZE_COMMAND">Analyze</SelectItem>
-              <SelectItem value="REVIEW_COMMAND">Review</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="app-toolbar">
+        <JobFilterControls
+          status={statusFilter}
+          type={typeFilter}
+          onStatus={(value) => {
+            setStatusFilter(value as JobStatus | "ALL");
+            setPage(0);
+          }}
+          onType={(value) => {
+            setTypeFilter(value as JobType | "ALL");
+            setPage(0);
+          }}
+        />
         <Button onClick={fetchJobs} variant="outline" size="sm" className="h-8">
-          <RefreshCw
-            className={`h-3 w-3 mr-1 ${loading ? "animate-spin" : ""}`}
-          />
+          <RefreshCw className={`h-3 w-3 mr-1 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
 
-      {/* Jobs Table */}
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Job</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              {!compact && <TableHead>Progress</TableHead>}
-              <TableHead>Duration</TableHead>
-              <TableHead>Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {jobs.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={compact ? 5 : 6}
-                  className="text-center py-8 text-muted-foreground"
-                >
-                  No jobs found
-                </TableCell>
-              </TableRow>
-            ) : (
-              jobs.map((job) => (
-                <TableRow
-                  key={job.id}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={(e) => handleJobClick(e, job.id)}
-                  onAuxClick={(e) => {
-                    // Handle middle-click
-                    if (e.button === 1) {
-                      window.open(getJobUrl(job.id), "_blank");
-                    }
-                  }}
-                >
-                  <TableCell>
-                    <Link
-                      to={getJobUrl(job.id)}
-                      onClick={(e) => e.preventDefault()}
-                      className="block"
-                    >
-                      <p className="font-medium text-sm">{job.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {job.branchName && `${job.branchName}`}
-                        {job.prNumber && ` • PR #${job.prNumber}`}
-                      </p>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <JobTypeBadge type={job.jobType} />
-                  </TableCell>
-                  <TableCell>
-                    <JobStatusBadge status={job.status} />
-                  </TableCell>
-                  {!compact && (
-                    <TableCell>
-                      {job.status === "RUNNING" &&
-                      job.progress !== undefined ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-12 h-1.5 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-primary transition-all"
-                              style={{ width: `${job.progress}%` }}
-                            />
-                          </div>
-                          <span className="text-xs">{job.progress}%</span>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground text-xs">-</span>
-                      )}
-                    </TableCell>
-                  )}
-                  <TableCell className="text-sm">
-                    {formatDuration(job.durationMs)}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className="text-xs"
-                      title={format(new Date(job.createdAt), "PPpp")}
-                    >
-                      {formatDistanceToNow(new Date(job.createdAt), {
-                        addSuffix: true,
-                      })}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <JobTable jobs={jobs} getJobUrl={getJobUrl} compact={compact} />
 
       {/* Pagination */}
       {!maxItems && (
-        <div className="flex items-center justify-between">
+        <div className="app-toolbar">
           <div className="flex items-center gap-4">
             <p className="text-xs text-muted-foreground">
               Showing {jobs.length} of {totalElements} jobs
@@ -357,7 +149,7 @@ export default function JobsList({
                   setPage(0);
                 }}
               >
-                <SelectTrigger className="w-16 h-7">
+                <SelectTrigger aria-label="Jobs per page" className="w-16 h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -367,33 +159,7 @@ export default function JobsList({
               </Select>
             </div>
           </div>
-          {totalPages > 1 && (
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7"
-                disabled={page === 0}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="h-3 w-3" />
-                Previous
-              </Button>
-              <span className="text-xs">
-                Page {page + 1} of {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7"
-                disabled={page >= totalPages - 1}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Next
-                <ChevronRight className="h-3 w-3" />
-              </Button>
-            </div>
-          )}
+          {totalPages > 1 && <PageControls page={page} total={totalPages} onChange={setPage} />}
         </div>
       )}
     </div>

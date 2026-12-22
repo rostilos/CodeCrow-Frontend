@@ -20,11 +20,12 @@ import { ROUTES } from "@/lib/routes";
 
 interface CreateWorkspaceDialogProps {
     onSuccess?: () => void;
+    onCloseAutoFocus?: (event: Event) => void;
     onCancel: () => void;
     idSuffix?: string;
 }
 
-export function CreateWorkspaceDialog({ onSuccess, onCancel, idSuffix = "" }: CreateWorkspaceDialogProps) {
+export function CreateWorkspaceDialog({ onSuccess, onCancel, onCloseAutoFocus, idSuffix = "" }: CreateWorkspaceDialogProps) {
     const navigate = useNavigate();
     const { refreshWorkspaces, setCurrentWorkspace } = useWorkspace();
     const { toast } = useToast();
@@ -105,7 +106,7 @@ export function CreateWorkspaceDialog({ onSuccess, onCancel, idSuffix = "" }: Cr
     };
 
     return (
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
             <DialogHeader>
                 <DialogTitle>Create New Workspace</DialogTitle>
                 <DialogDescription>

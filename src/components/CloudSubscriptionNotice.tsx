@@ -12,8 +12,8 @@ export function CloudSubscriptionNotice() {
   const slug = currentWorkspace?.slug;
   const models = useQuery({ queryKey: ['managed-models', slug], queryFn: () => billingApi.models(slug!), enabled: !!slug });
   if (!slug || !models.data || models.data.active || location.pathname.includes('/billing')) return null;
-  return <div className="border-b border-primary/20 bg-primary/5 px-4 py-3" role="status">
-    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+  return <div className="border-b border-primary/20 bg-primary/5 py-3" role="status">
+    <div className="app-width flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-semibold">Activate your workspace to start AI reviews</p>
         <p className="text-sm text-muted-foreground">{isWorkspaceOwner() ? 'Pay $10 per project with 3 or more distinct PRs reviewed in a UTC month. Use your own API key or buy shared AI credits.' : 'Ask your workspace owner to activate billing for reviews.'}</p></div>
       {isWorkspaceOwner() && <Button asChild size="sm"><Link to={`/dashboard/${slug}/billing`}>Open billing</Link></Button>}

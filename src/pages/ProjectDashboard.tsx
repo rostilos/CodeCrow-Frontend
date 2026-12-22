@@ -1,3 +1,5 @@
+import { severities, SeverityBadge, type Severity } from "@/components/ui/severity";
+import { IssueSummary } from "@/components/ui/issue-summary";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -13,10 +15,7 @@ import {
   BarChart3,
   GitBranch,
   GitCommit,
-  Users,
-  Key,
   Settings,
-  Calendar,
   Activity,
   AlertCircle,
   RefreshCw,
@@ -24,12 +23,9 @@ import {
   Check,
   ChevronsUpDown,
   CheckCircle,
-  CheckCircle2,
   CheckSquare,
   Square,
   FileText,
-  Clock,
-  Eye,
   AlertTriangle,
   ExternalLink,
   FileCode,
@@ -51,7 +47,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Command,
@@ -196,6 +191,9 @@ function ProjectDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [statsLoading, setStatsLoading] = useState(true);
   const [analysisIssues, setAnalysisIssues] = useState<AnalysisIssue[]>([]);
+  const openCount = (severity: string) => analysisIssues.filter(
+    issue => issue.status !== "resolved" && issue.severity?.toUpperCase() === severity,
+  ).length;
   const [issueSummary, setIssueSummary] = useState<AnalysisIssueSummary | null>(
     null,
   );
@@ -335,7 +333,7 @@ function ProjectDashboardContent() {
     const severityParam = searchParams.get("severity");
     if (
       severityParam &&
-      ["HIGH", "MEDIUM", "LOW", "ALL"].includes(severityParam.toUpperCase())
+      [...severities, "ALL"].includes(severityParam.toUpperCase())
     ) {
       newFilters.severity = severityParam.toUpperCase();
     }
@@ -537,7 +535,7 @@ function ProjectDashboardContent() {
         performanceIssues:
           stats.issuesByType?.performance ?? stats.performanceIssues ?? 0,
         styleIssues: stats.issuesByType?.style ?? stats.styleIssues ?? 0,
-        infoIssues: stats.issuesBySeverity?.INFO ?? 0,
+        infoIssues: stats.issuesBySeverity?.INFO ?? stats.infoIssues ?? 0,
       };
       setDetailedStats(mappedStats);
     } catch (error: any) {
@@ -569,7 +567,7 @@ function ProjectDashboardContent() {
         performanceIssues:
           stats.issuesByType?.performance ?? stats.performanceIssues ?? 0,
         styleIssues: stats.issuesByType?.style ?? stats.styleIssues ?? 0,
-        infoIssues: stats.issuesBySeverity?.INFO ?? 0,
+        infoIssues: stats.issuesBySeverity?.INFO ?? stats.infoIssues ?? 0,
       };
       setBranchStats(mappedStats);
       // Clear previous issues - will be loaded when Issues tab is clicked
@@ -1108,23 +1106,6 @@ function ProjectDashboardContent() {
     }
   };
 
-  const getSeverityBadge = (severity: string) => {
-    const colors = {
-      high: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
-      medium:
-        "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
-      low: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-    };
-
-    return (
-      <Badge
-        className={colors[severity as keyof typeof colors] || colors.medium}
-      >
-        {severity.toUpperCase()}
-      </Badge>
-    );
-  };
-
   // Filter issues by all criteria
   const filteredIssues = analysisIssues.filter((issue) => {
     // Severity filter
@@ -1223,7 +1204,7 @@ function ProjectDashboardContent() {
     navigate(routes.projectSettings(namespace!));
   };
 
-  const handleSeverityClick = (severity: "HIGH" | "MEDIUM" | "LOW") => {
+  const handleSeverityClick = (severity: Severity) => {
     if (selectedBranch) {
       navigate(routes.branchIssues(namespace!, selectedBranch, { severity }));
     }
@@ -1279,12 +1260,12 @@ function ProjectDashboardContent() {
   return (
     <div className="min-h-full">
       {/* Page Header */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border/40">
-        <div className="container mx-auto px-4 lg:px-6 py-4">
+      <div className="border-b bg-card">
+        <div className="app-width py-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <h1 className="text-lg font-semibold truncate">{project.name}</h1>
-              <span className="text-muted-foreground">/</span>
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight truncate">{project.name}</h1>
+              <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">/</span>
               <Popover
                 open={selectOpen}
                 onOpenChange={(open) => {
@@ -1297,7 +1278,7 @@ function ProjectDashboardContent() {
                   <Button
                     variant="outline"
                     aria-expanded={selectOpen}
-                    className="max-w-[400px] justify-between h-9"
+                    className="min-w-0 w-full sm:w-auto sm:max-w-[400px] justify-between h-9"
                     size="sm"
                   >
                     {selectionType === "branch" && selectedBranch ? (
@@ -1536,20 +1517,20 @@ function ProjectDashboardContent() {
           </div>
 
           {/* Tabs Row - Always visible */}
-          <div className="flex items-center justify-between mt-6 lg:mt-8 -mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-5 -mb-5">
             <div className="flex items-center gap-6 overflow-x-auto whitespace-nowrap">
               <button
                 onClick={() => clearFiltersAndSwitchToPreview(selectionType)}
-                className={`pb-3 text-base font-medium transition-colors relative ${
+                className={`pb-3 text-sm font-medium transition-colors relative ${
                   (selectionType === "branch" ? branchTab : prTab) === "preview"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Preview
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "preview" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
               <button
@@ -1558,9 +1539,9 @@ function ProjectDashboardContent() {
                     ? setBranchTab("issues")
                     : setPrTab("issues")
                 }
-                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                   (selectionType === "branch" ? branchTab : prTab) === "issues"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1581,13 +1562,13 @@ function ProjectDashboardContent() {
                   )}
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "issues" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
               {selectionType === "pr" && <button onClick={() => setPrTab("checks")}
-                className={`pb-3 text-base font-medium transition-colors relative ${prTab === "checks" ? "text-orange-500 !font-bold" : "text-muted-foreground hover:text-foreground"}`}>
+                className={`pb-3 text-sm font-medium transition-colors relative ${prTab === "checks" ? "text-primary !font-semibold" : "text-muted-foreground hover:text-foreground"}`}>
                 Dependency security
-                {prTab === "checks" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />}
+                {prTab === "checks" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
               </button>}
               <button
                 onClick={() =>
@@ -1595,31 +1576,31 @@ function ProjectDashboardContent() {
                     ? setBranchTab("activity")
                     : setPrTab("activity")
                 }
-                className={`pb-3 text-base font-medium transition-colors relative ${
+                className={`pb-3 text-sm font-medium transition-colors relative ${
                   (selectionType === "branch" ? branchTab : prTab) ===
                   "activity"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Activity
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "activity" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
               {selectionType === "branch" && <button
                 onClick={() => setBranchTab("partial")}
-                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                   branchTab === "partial"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Partial analyses
                 {branchTab === "partial" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>}
               <button
@@ -1628,10 +1609,10 @@ function ProjectDashboardContent() {
                     ? setBranchTab("qa-doc")
                     : setPrTab("qa-doc")
                 }
-                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                   (selectionType === "branch" ? branchTab : prTab) ===
                   "qa-doc"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1639,7 +1620,7 @@ function ProjectDashboardContent() {
                 QA Doc
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "qa-doc" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
               <button
@@ -1648,9 +1629,9 @@ function ProjectDashboardContent() {
                     ? setBranchTab("graph")
                     : setPrTab("graph")
                 }
-                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                   (selectionType === "branch" ? branchTab : prTab) === "graph"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1658,7 +1639,7 @@ function ProjectDashboardContent() {
                 Git Graph
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "graph" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
               {/* Source Code tab — only shown when selected branch/PR has source snapshots */}
@@ -1679,10 +1660,10 @@ function ProjectDashboardContent() {
                         setPrTab("source");
                       }
                     }}
-                    className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                    className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                       (selectionType === "branch" ? branchTab : prTab) ===
                       "source"
-                        ? "text-orange-500 !font-bold"
+                        ? "text-primary !font-semibold"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -1690,7 +1671,7 @@ function ProjectDashboardContent() {
                     Source Code
                     {(selectionType === "branch" ? branchTab : prTab) ===
                       "source" && (
-                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                     )}
                   </button>
                 )}
@@ -1702,10 +1683,10 @@ function ProjectDashboardContent() {
                     setPrTab("repository-index");
                   }
                 }}
-                className={`pb-3 text-base font-medium transition-colors relative flex items-center gap-2 ${
+                className={`pb-3 text-sm font-medium transition-colors relative flex items-center gap-2 ${
                   (selectionType === "branch" ? branchTab : prTab) ===
                   "repository-index"
-                    ? "text-orange-500 !font-bold"
+                    ? "text-primary !font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1713,7 +1694,7 @@ function ProjectDashboardContent() {
                 Repository Index
                 {(selectionType === "branch" ? branchTab : prTab) ===
                   "repository-index" && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-orange-500" />
+                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
             </div>
@@ -1743,7 +1724,7 @@ function ProjectDashboardContent() {
       </div>
 
       {/* Main Content */}
-      <div className="container mx-auto p-4 lg:p-6">
+      <div className="app-page">
         {selectionType === "branch" && branchTab === "partial" ? (
           <PartialAnalysesSection
             key={`${currentWorkspace!.slug}/${namespace}/branch/${selectedBranch}`}
@@ -2186,197 +2167,25 @@ function ProjectDashboardContent() {
                     </div>
                   ) : (
                     <div className="space-y-6">
-                      {/* Issue counts summary - matching DetailedProjectStats style */}
-                      {/* Use analysisIssues for preview counts (unfiltered), exclude resolved from severity counts */}
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                        <Card
-                          className="border-l-4 border-l-primary cursor-pointer hover:shadow-md transition-all duration-200 hover:border-primary/30"
-                          onClick={() => setPrTab("issues")}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  Open Issues
-                                </p>
-                                <p className="text-2xl font-bold mt-1">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) => i.status !== "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-primary/10">
-                                <Activity className="h-5 w-5 text-primary" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                        <Card
-                          className="border-l-4 border-l-destructive/80 cursor-pointer hover:shadow-md transition-all duration-200 hover:border-destructive/30"
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              severity: "HIGH",
-                              status: "open",
-                            }));
-                            setPrTab("issues");
-                          }}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  High
-                                </p>
-                                <p className="text-2xl font-bold mt-1">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) =>
-                                        i.severity?.toUpperCase() === "HIGH" &&
-                                        i.status !== "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-destructive/10">
-                                <AlertTriangle className="h-5 w-5 text-destructive" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                        <Card
-                          className="border-l-4 border-l-warning cursor-pointer hover:shadow-md transition-all duration-200 hover:border-warning/30"
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              severity: "MEDIUM",
-                              status: "open",
-                            }));
-                            setPrTab("issues");
-                          }}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  Medium
-                                </p>
-                                <p className="text-2xl font-bold mt-1">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) =>
-                                        i.severity?.toUpperCase() ===
-                                          "MEDIUM" && i.status !== "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-warning/10">
-                                <AlertCircle className="h-5 w-5 text-warning" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                        <Card
-                          className="border-l-4 border-l-muted-foreground/30 cursor-pointer hover:shadow-md transition-all duration-200"
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              severity: "LOW",
-                              status: "open",
-                            }));
-                            setPrTab("issues");
-                          }}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  Low
-                                </p>
-                                <p className="text-2xl font-bold mt-1">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) =>
-                                        i.severity?.toUpperCase() === "LOW" &&
-                                        i.status !== "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-muted">
-                                <Info className="h-5 w-5 text-muted-foreground" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                        <Card
-                          className="border-l-4 border-l-blue-400/50 cursor-pointer hover:shadow-md transition-all duration-200 hover:border-blue-300/30"
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              severity: "INFO",
-                              status: "open",
-                            }));
-                            setPrTab("issues");
-                          }}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  Info
-                                </p>
-                                <p className="text-2xl font-bold mt-1">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) =>
-                                        i.severity?.toUpperCase() === "INFO" &&
-                                        i.status !== "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                                <Info className="h-5 w-5 text-blue-500" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                        <Card
-                          className="border-l-4 border-l-green-500 cursor-pointer hover:shadow-md transition-all duration-200 hover:border-green-400/30"
-                          onClick={() => {
-                            setFilters((prev) => ({
-                              ...prev,
-                              status: "resolved",
-                              severity: "ALL",
-                            }));
-                            setPrTab("issues");
-                          }}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  Resolved
-                                </p>
-                                <p className="text-2xl font-bold mt-1 text-green-600">
-                                  {
-                                    analysisIssues.filter(
-                                      (i) => i.status === "resolved",
-                                    ).length
-                                  }
-                                </p>
-                              </div>
-                              <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                                <CheckCircle2 className="h-5 w-5 text-green-600" />
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
+                      <IssueSummary
+                        total={analysisIssues.filter(issue => issue.status !== "resolved").length}
+                        counts={{
+                          HIGH: openCount("HIGH"),
+                          MEDIUM: openCount("MEDIUM"),
+                          LOW: openCount("LOW"),
+                          INFO: openCount("INFO"),
+                        }}
+                        resolved={analysisIssues.filter(issue => issue.status === "resolved").length}
+                        onAll={() => setPrTab("issues")}
+                        onSeverity={severity => {
+                          setFilters(prev => ({ ...prev, severity, status: "open" }));
+                          setPrTab("issues");
+                        }}
+                        onResolved={() => {
+                          setFilters(prev => ({ ...prev, status: "resolved", severity: "ALL" }));
+                          setPrTab("issues");
+                        }}
+                      />
 
                       {/* Analysis Summary */}
                       {analysisSummary && (
@@ -2408,15 +2217,6 @@ function ProjectDashboardContent() {
                                 const fileIssues = currentFilteredIssues.filter(
                                   (issue) => issue.file === file,
                                 );
-                                const highCount = fileIssues.filter(
-                                  (i) => i.severity?.toUpperCase() === "HIGH",
-                                ).length;
-                                const mediumCount = fileIssues.filter(
-                                  (i) => i.severity?.toUpperCase() === "MEDIUM",
-                                ).length;
-                                const lowCount = fileIssues.filter(
-                                  (i) => i.severity?.toUpperCase() === "LOW",
-                                ).length;
                                 return (
                                   <div
                                     key={i}
@@ -2435,31 +2235,11 @@ function ProjectDashboardContent() {
                                         {file}
                                       </span>
                                     </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                      {highCount > 0 && (
-                                        <Badge
-                                          variant="outline"
-                                          className="bg-orange-500/10 text-orange-600 border-orange-500/20"
-                                        >
-                                          {highCount}
-                                        </Badge>
-                                      )}
-                                      {mediumCount > 0 && (
-                                        <Badge
-                                          variant="outline"
-                                          className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20"
-                                        >
-                                          {mediumCount}
-                                        </Badge>
-                                      )}
-                                      {lowCount > 0 && (
-                                        <Badge
-                                          variant="outline"
-                                          className="bg-green-500/10 text-green-600 border-green-500/20"
-                                        >
-                                          {lowCount}
-                                        </Badge>
-                                      )}
+                                    <div className="flex flex-wrap justify-end gap-1.5">
+                                      {severities.map(severity => {
+                                        const count = fileIssues.filter(issue => issue.severity?.toUpperCase() === severity).length;
+                                        return count > 0 && <SeverityBadge key={severity} severity={severity} count={count} />;
+                                      })}
                                     </div>
                                   </div>
                                 );

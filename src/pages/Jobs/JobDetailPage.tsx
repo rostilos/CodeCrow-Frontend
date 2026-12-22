@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   useParams,
@@ -9,7 +10,6 @@ import {
   jobApi,
   Job,
   JobLog,
-  JobStatus,
   JobLogLevel,
 } from "@/api_service/job/jobApi";
 import { useWorkspace } from "@/context/WorkspaceContext";
@@ -22,17 +22,15 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { JobStatusBadge } from "@/components/ui/job-status-badge";
+import { JobDuration } from "@/components/ui/job-table";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft,
   RefreshCw,
-  Play,
-  CheckCircle,
   XCircle,
-  Clock,
   AlertTriangle,
   Loader2,
   Download,
@@ -41,83 +39,34 @@ import {
   Info,
   AlertOctagon,
 } from "lucide-react";
-import { formatDistanceToNow, format } from "date-fns";
+import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-
-const JobStatusBadge = ({ status }: { status: JobStatus }) => {
-  const variants: Record<
-    JobStatus,
-    {
-      variant: "default" | "secondary" | "destructive" | "outline";
-      icon: React.ReactNode;
-      className?: string;
-    }
-  > = {
-    PENDING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    QUEUED: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    RUNNING: {
-      variant: "default",
-      icon: <Loader2 className="h-3 w-3 animate-spin" />,
-    },
-    COMPLETED: {
-      variant: "outline",
-      icon: <CheckCircle className="h-3 w-3" />,
-      className: "border-green-500 text-green-600",
-    },
-    FAILED: { variant: "destructive", icon: <XCircle className="h-3 w-3" /> },
-    CANCELLED: {
-      variant: "secondary",
-      icon: <AlertTriangle className="h-3 w-3" />,
-    },
-    WAITING: { variant: "secondary", icon: <Clock className="h-3 w-3" /> },
-    SKIPPED: {
-      variant: "outline",
-      icon: <Ban className="h-3 w-3" />,
-      className: "border-yellow-500 text-yellow-600",
-    },
-  };
-
-  const { variant, icon, className } = variants[status] || {
-    variant: "secondary",
-    icon: <Clock className="h-3 w-3" />,
-  };
-
-  return (
-    <Badge
-      variant={variant}
-      className={cn("flex items-center gap-1", className)}
-    >
-      {icon}
-      {status}
-    </Badge>
-  );
-};
 
 const LogLevelIcon = ({ level }: { level: JobLogLevel }) => {
   switch (level) {
     case "ERROR":
-      return <AlertOctagon className="h-4 w-4 text-red-500" />;
+      return <AlertOctagon className="h-4 w-4 text-destructive" />;
     case "WARN":
-      return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+      return <AlertTriangle className="h-4 w-4 text-warning" />;
     case "DEBUG":
-      return <Terminal className="h-4 w-4 text-gray-400" />;
+      return <Terminal className="h-4 w-4 text-muted-foreground" />;
     default:
-      return <Info className="h-4 w-4 text-blue-500" />;
+      return <Info className="h-4 w-4 text-accent" />;
   }
 };
 
 const LogEntry = ({ log }: { log: JobLog }) => {
   const levelColors: Record<JobLogLevel, string> = {
-    ERROR: "bg-red-50 border-red-200 dark:bg-red-950 dark:border-red-800",
-    WARN: "bg-yellow-50 border-yellow-200 dark:bg-yellow-950 dark:border-yellow-800",
-    DEBUG: "bg-gray-50 border-gray-200 dark:bg-gray-900 dark:border-gray-700",
-    INFO: "bg-blue-50 border-blue-200 dark:bg-blue-950 dark:border-blue-800",
+    ERROR: "bg-destructive/5 border-destructive/25",
+    WARN: "bg-warning/5 border-warning/25",
+    DEBUG: "bg-muted border-border",
+    INFO: "bg-accent/5 border-accent/25",
   };
 
   return (
     <div
       className={cn(
-        "flex items-start gap-3 p-3 border-l-4 rounded-r-md",
+        "flex items-start gap-3 p-3 border rounded-lg",
         levelColors[log.level],
       )}
     >
@@ -157,15 +106,6 @@ const LogEntry = ({ log }: { log: JobLog }) => {
       </span>
     </div>
   );
-};
-
-const formatDuration = (ms?: number): string => {
-  if (!ms) return "-";
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(0);
-  return `${minutes}m ${seconds}s`;
 };
 
 export default function JobDetailPage() {
@@ -329,7 +269,7 @@ export default function JobDetailPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto py-6 space-y-4">
+      <div className="app-page">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-64 w-full" />
@@ -339,7 +279,7 @@ export default function JobDetailPage() {
 
   if (!job) {
     return (
-      <div className="container mx-auto py-6">
+      <div className="app-page">
         <Card className="border-destructive">
           <CardContent className="pt-6">
             <p className="text-destructive">{error || "Job not found"}</p>
@@ -372,9 +312,9 @@ export default function JobDetailPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="app-page">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-4">
         <Button variant="ghost" size="icon" asChild>
           <Link to={getBackUrl()} onClick={handleBack}>
             <ArrowLeft className="h-5 w-5" />
@@ -382,7 +322,7 @@ export default function JobDetailPage() {
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{job.title}</h1>
+            <PageHeader title={job.title} />
             <JobStatusBadge status={job.status} />
           </div>
           <p className="text-muted-foreground">
@@ -433,7 +373,7 @@ export default function JobDetailPage() {
             <CardDescription>Duration</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="font-medium">{formatDuration(job.durationMs)}</p>
+            <p className="font-medium"><JobDuration ms={job.durationMs} /></p>
           </CardContent>
         </Card>
         <Card>
@@ -458,16 +398,11 @@ export default function JobDetailPage() {
           <CardContent>
             {job.status === "RUNNING" && job.progress !== undefined ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="app-toolbar">
                   <span className="font-medium">{job.progress}%</span>
                   {isStreaming && <Loader2 className="h-4 w-4 animate-spin" />}
                 </div>
-                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all"
-                    style={{ width: `${job.progress}%` }}
-                  />
-                </div>
+                <Progress aria-label="Job progress" className="h-2" value={job.progress} />
                 {job.currentStep && (
                   <p className="text-sm text-muted-foreground">
                     {job.currentStep}
@@ -546,7 +481,7 @@ export default function JobDetailPage() {
       {job.codeAnalysisId && (
         <Card>
           <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
+            <div className="app-toolbar">
               <div>
                 <p className="font-medium">Analysis Result</p>
                 <p className="text-sm text-muted-foreground">

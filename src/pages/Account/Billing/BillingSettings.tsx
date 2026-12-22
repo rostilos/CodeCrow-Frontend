@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { PageHeader } from "@/components/ui/page-header";
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { billingApi } from '@/api_service/billing';
-import { WorkspaceCreditPanel } from './WorkspaceCreditPanel';
+import { ChartColumn, CreditCard, ReceiptText, RefreshCw } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BillingMethods, Invoices } from './BillingRecords';
+import { WorkspaceCreditPanel, CreditBalance } from './WorkspaceCreditPanel';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatCurrency, formatDate, formatTierName } from '@/hooks/useSubscription';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,22 +34,23 @@ function BillingPanel({ slug }: { slug: string }) {
   const [cancel, setCancel] = useState(false);
   const billingUrl = window.location.origin + '/dashboard/' + slug + '/billing';
 
-  async function act(action: () => Promise<unknown>) {
+  const { refetch } = subscription;
+  const act = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true); setError(null);
     try {
       await action();
-      await Promise.all([subscription.refetch(), client.invalidateQueries({ queryKey: ['billing', slug, 'usage'] }),
+      await Promise.all([refetch(), client.invalidateQueries({ queryKey: ['billing', slug, 'usage'] }),
         client.invalidateQueries({ queryKey: ['managed-models', slug] })]);
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
-  }
+  }, [client, refetch, slug]);
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('checkout') && !confirmed.current) {
       confirmed.current = true;
       void act(() => billingApi.sync(slug));
     }
-  }, [slug, location.search]);
+  }, [slug, location.search, act]);
 
   const sub = subscription.data;
   if (!sub) return <div className="p-6 space-y-3">
@@ -53,38 +58,87 @@ function BillingPanel({ slug }: { slug: string }) {
     {subscription.isError && <Button onClick={() => subscription.refetch()}>Retry</Button>}
   </div>;
   const portal = () => act(async () => window.location.assign((await billingApi.createPortal(slug, billingUrl)).url));
-  return <main className="mx-auto max-w-4xl space-y-5 p-6">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-3xl font-semibold">Workspace billing</h1>
-      <Button variant="outline" disabled={busy} onClick={() => act(() => billingApi.sync(slug))}>Refresh billing</Button>
-    </div>
+  const checkout = (reference: string) => act(async () => {
+    const session = await billingApi.createCheckout(slug, { reference, successUrl: billingUrl + '?checkout=complete' });
+    window.location.assign(session.url);
+  });
+  const { projectBilling: project, usage } = sub;
+  const unpaid = project?.orders.filter(order => order.month && !order.paid).length ?? 0;
+  const hasPayments = !project || project.orders.some(order => order.paid);
+  const canCancel = !sub.trialEndsAt && sub.status !== 'CANCELED';
+
+  return <div className="app-page">
+    <PageHeader title="Workspace billing" actions={
+      <Button variant="outline" disabled={busy} onClick={() => act(() => billingApi.sync(slug))}>
+        <RefreshCw /> Refresh billing
+      </Button>
+    } />
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    {sub.paymentSyncError && <p role="alert">{sub.paymentSyncError}</p>}
-    {sub.projectBilling && sub.credits ? <>
-      <WorkspaceCreditPanel slug={slug} active={sub.active} data={sub.projectBilling} balance={sub.credits} act={act} busy={busy} />
-      {sub.projectBilling.orders.some(o => o.paid) && <Button variant="outline" disabled={busy} onClick={portal}>Payment details and receipts</Button>}
-    </> : <Card>
-      <CardHeader><CardTitle>Existing agreement · {formatTierName(sub.tier)}</CardTitle></CardHeader>
-      <CardContent className="space-y-4">
-        <p>{sub.status} · {sub.cancelAtPeriodEnd ? 'Ends' : 'Current period ends'} {formatDate(sub.currentPeriodEnd)}</p>
-        <p>Existing terms apply until this agreement ends. Contact support to move to project billing.</p>
-        {sub.credits && <p>{sub.credits.included - sub.credits.used - sub.credits.reserved} credits available</p>}
-        {sub.usage && <p>{sub.usage.distinctPrs} PRs · {formatCurrency(sub.usage.subtotalCents)} recorded</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={portal}>Payment details and receipts</Button>
-          {sub.prepaidCredits && <Button disabled={busy} onClick={() => act(async () => window.location.assign(
-            (await billingApi.topUpCredits(slug, billingUrl + '?checkout=complete')).url))}>Add prepaid credits</Button>}
-          {sub.cancelAtPeriodEnd ? <Button disabled={busy} onClick={() => act(() => billingApi.reactivateSubscription(slug))}>Keep subscription</Button>
-            : !sub.trialEndsAt && sub.status !== 'CANCELED' && <Button variant="outline" disabled={busy} onClick={() => setCancel(true)}>Cancel at renewal</Button>}
-        </div>
-        {cancel && <div role="dialog" aria-label="Confirm cancellation" className="flex flex-wrap gap-2">
-          <Button disabled={busy} onClick={() => act(async () => {
-            await billingApi.cancelSubscription(slug, { immediate: false });
-            setCancel(false);
-          })}>Confirm cancellation</Button>
-          <Button variant="outline" onClick={() => setCancel(false)}>Go back</Button>
-        </div>}
-      </CardContent>
-    </Card>}
-  </main>;
+    {sub.paymentSyncError && <p role="alert" className="text-destructive">{sub.paymentSyncError}</p>}
+    <Tabs defaultValue="usage" onValueChange={() => setCancel(false)}>
+      <TabsList aria-label="Billing" className="h-auto gap-1 [&>button]:gap-2 [&>button]:px-2 [&>button]:text-xs sm:[&>button]:px-4 sm:[&>button]:text-sm [&_svg]:hidden [&_svg]:size-4 sm:[&_svg]:block">
+        <TabsTrigger value="usage"><ChartColumn />Usage</TabsTrigger>
+        <TabsTrigger value="invoices">
+          <ReceiptText />Invoices
+          {unpaid > 0 && <span className="rounded bg-primary/10 px-1.5 text-xs font-semibold text-primary">
+            {unpaid}<span className="sr-only"> unpaid</span>
+          </span>}
+        </TabsTrigger>
+        <TabsTrigger value="methods"><CreditCard />Billing methods</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="usage" forceMount className="mt-5 space-y-5 data-[state=inactive]:hidden">
+        {project && sub.credits ? (
+          <WorkspaceCreditPanel slug={slug} active={sub.active} data={project} balance={sub.credits}
+            activate={() => act(() => billingApi.activate(slug))} checkout={checkout} busy={busy} />
+        ) : <>
+          <Card>
+            <CardHeader><CardTitle>Existing agreement · {formatTierName(sub.tier)}</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <p>{sub.status} · {sub.cancelAtPeriodEnd ? 'Ends' : 'Current period ends'} {formatDate(sub.currentPeriodEnd)}</p>
+              <p className="text-sm text-muted-foreground">Existing terms apply until this agreement ends. Contact support to move to project billing.</p>
+              {usage && <>
+                <p>{usage.distinctPrs} PRs · {formatCurrency(usage.subtotalCents)} recorded</p>
+                {usage.projects.map(item => <div key={item.projectId} className="space-y-1 text-sm">
+                  <div className="flex justify-between gap-2">
+                    <span className="break-all">{item.projectName}</span>
+                    <span className="shrink-0 tabular-nums">{item.distinctPrs} PRs · {formatCurrency(item.subtotalCents)}</span>
+                  </div>
+                  <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full bg-primary" style={{ width: (100 * item.distinctPrs / Math.max(1, usage.distinctPrs)) + '%' }} />
+                  </div>
+                </div>)}
+              </>}
+            </CardContent>
+          </Card>
+          {sub.credits && <CreditBalance balance={sub.credits} />}
+        </>}
+      </TabsContent>
+
+      <TabsContent value="invoices" className="mt-5 space-y-5">
+        <Invoices slug={slug} project={project} history={hasPayments} checkout={checkout} busy={busy} />
+      </TabsContent>
+      <TabsContent value="methods" className="mt-5 space-y-5">
+        <BillingMethods slug={slug} project={!!project} portal={hasPayments ? portal : undefined} busy={busy} />
+        {!project && (sub.prepaidCredits || sub.cancelAtPeriodEnd || canCancel) && <Card>
+          <CardHeader><CardTitle>Manage agreement · {formatTierName(sub.tier)}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {sub.prepaidCredits && <Button disabled={busy} onClick={() => act(async () => window.location.assign(
+                (await billingApi.topUpCredits(slug, billingUrl + '?checkout=complete')).url))}>Add prepaid credits</Button>}
+              {sub.cancelAtPeriodEnd ? <Button disabled={busy} onClick={() => act(() => billingApi.reactivateSubscription(slug))}>Keep subscription</Button>
+                : canCancel && <Button variant="outline" disabled={busy} onClick={() => setCancel(true)}>Cancel at renewal</Button>}
+            </div>
+            {cancel && <div role="dialog" aria-label="Confirm cancellation" className="flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => act(async () => {
+                await billingApi.cancelSubscription(slug, { immediate: false });
+                setCancel(false);
+              })}>Confirm cancellation</Button>
+              <Button variant="outline" onClick={() => setCancel(false)}>Go back</Button>
+            </div>}
+          </CardContent>
+        </Card>}
+      </TabsContent>
+    </Tabs>
+  </div>;
 }

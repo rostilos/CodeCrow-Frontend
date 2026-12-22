@@ -1577,7 +1577,7 @@ export function RepositoryIndexExplorer({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-lg border bg-card/70 p-3">
+      <div className="rounded-lg border bg-card p-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -1652,7 +1652,7 @@ export function RepositoryIndexExplorer({
               className="absolute inset-0 bg-background/70 backdrop-blur-sm"
               onClick={() => setFiltersOpen(false)}
             />
-            <aside className="absolute bottom-4 left-4 top-4 flex w-[min(380px,calc(100vw-2rem))] min-w-0 flex-col overflow-y-auto rounded-lg border bg-card p-4 text-card-foreground shadow-2xl">
+            <aside className="absolute bottom-4 left-4 top-4 flex w-[min(380px,calc(100vw-2rem))] min-w-0 flex-col overflow-y-auto rounded-lg border bg-card p-4 text-card-foreground shadow-lg">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2 font-medium">
               <Filter className="h-4 w-4 text-primary" />
@@ -1890,7 +1890,7 @@ export function RepositoryIndexExplorer({
               className="absolute inset-0 bg-background/70 backdrop-blur-sm"
               onClick={() => setRelationBrowserOpen(false)}
             />
-            <aside className="absolute bottom-4 right-4 top-4 flex w-[min(760px,calc(100vw-2rem))] min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-2xl">
+            <aside className="absolute bottom-4 right-4 top-4 flex w-[min(760px,calc(100vw-2rem))] min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-lg">
               <div className="border-b p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -2057,15 +2057,14 @@ export function RepositoryIndexExplorer({
         <section
           data-repository-index-graph="true"
           className={cn(
-            "relative overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50 shadow-sm dark:border-white/10 dark:bg-[#080b10]",
+            "ui-panel relative overflow-hidden bg-background",
             isFullscreen && "fixed inset-0 z-50 rounded-none border-0",
           )}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0.075)_1px,transparent_1px)] [background-size:32px_32px] dark:bg-[radial-gradient(circle_at_center,rgba(148,163,184,0.1)_1px,transparent_1px)]" />
-          <div className="absolute inset-0 bg-white/[0.64] dark:bg-[rgba(8,11,16,0.74)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:24px_24px]" />
 
           <div className={cn("relative z-10 flex min-h-[680px] flex-col lg:h-[780px]", isFullscreen && "h-screen min-h-screen lg:h-screen")}>
-            <div className="flex flex-col gap-3 border-b border-slate-200 bg-white/[0.94] px-4 py-3 text-slate-900 backdrop-blur dark:border-white/10 dark:bg-[rgba(13,17,24,0.92)] dark:text-slate-100">
+            <div className="flex flex-col gap-3 border-b border-border bg-card px-4 py-3 text-foreground">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="tabular-nums">
                   {formatNumber(renderedNodes.length)} {mapMode ? "files / endpoints" : "symbols / records"}
@@ -2078,7 +2077,7 @@ export function RepositoryIndexExplorer({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="mr-1 flex rounded-md border border-slate-300 bg-white/75 p-0.5 dark:border-white/20 dark:bg-white/5">
+                <div className="mr-1 flex max-w-full overflow-x-auto rounded-lg border bg-card p-0.5">
                   <Button
                     variant={graphView === "files" ? "secondary" : "ghost"}
                     size="sm"
@@ -2157,7 +2156,6 @@ export function RepositoryIndexExplorer({
                   variant="outline"
                   size="sm"
                   onClick={() => openRelationBrowser()}
-                  className="border-slate-300 bg-white/75 text-slate-900 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   <GitBranch className="h-4 w-4" />
                   Relations
@@ -2166,7 +2164,6 @@ export function RepositoryIndexExplorer({
                   variant="outline"
                   size="sm"
                   onClick={() => setFiltersOpen(true)}
-                  className="border-slate-300 bg-white/75 text-slate-900 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   <Filter className="h-4 w-4" />
                   Filters
@@ -2183,7 +2180,6 @@ export function RepositoryIndexExplorer({
                       size="icon-sm"
                       aria-label="Zoom in"
                       onClick={() => sigmaRef.current?.getCamera().animatedZoom({ duration: 220 })}
-                      className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                     >
                       <Plus className="h-4 w-4" />
                     </Button>
@@ -2197,7 +2193,6 @@ export function RepositoryIndexExplorer({
                       size="icon-sm"
                       aria-label="Zoom out"
                       onClick={() => sigmaRef.current?.getCamera().animatedUnzoom({ duration: 220 })}
-                      className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                     >
                       <Minus className="h-4 w-4" />
                     </Button>
@@ -2211,7 +2206,6 @@ export function RepositoryIndexExplorer({
                       size="icon-sm"
                       aria-label="Reset graph camera"
                       onClick={() => sigmaRef.current?.getCamera().animatedReset({ duration: 300 })}
-                      className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                     >
                       <RotateCcw className="h-4 w-4" />
                     </Button>
@@ -2225,7 +2219,6 @@ export function RepositoryIndexExplorer({
                       size="icon-sm"
                       aria-label={isFullscreen ? "Exit fullscreen graph" : "Fullscreen graph"}
                       onClick={toggleFullscreen}
-                      className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                     >
                       {isFullscreen ? (
                         <Minimize2 className="h-4 w-4" />
@@ -2244,7 +2237,6 @@ export function RepositoryIndexExplorer({
                       aria-label="Rebuild relationship layout"
                       onClick={() => runLayout()}
                       disabled={layoutRunning || nodes.length === 0}
-                      className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                     >
                       <RefreshCw className={cn("h-4 w-4", layoutRunning && "animate-spin")} />
                     </Button>
@@ -2256,7 +2248,6 @@ export function RepositoryIndexExplorer({
                   size="sm"
                   onClick={() => loadGraph(false)}
                   disabled={loadingGraph}
-                  className="text-slate-700 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   <RefreshCw className={cn("h-4 w-4", loadingGraph && "animate-spin")} />
                   Refresh
@@ -2266,7 +2257,6 @@ export function RepositoryIndexExplorer({
                   size="sm"
                   disabled={!cursor || loadingGraph || loadingAll}
                   onClick={() => loadGraph(true, undefined, cursor)}
-                  className="border-slate-300 bg-white/75 text-slate-900 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   <Layers className="h-4 w-4" />
                   Load More
@@ -2276,7 +2266,6 @@ export function RepositoryIndexExplorer({
                   size="sm"
                   disabled={!cursor || loadingGraph || loadingAll}
                   onClick={loadAllAvailable}
-                  className="border-slate-300 bg-white/75 text-slate-900 hover:bg-white dark:border-white/20 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   {loadingAll ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -2288,7 +2277,7 @@ export function RepositoryIndexExplorer({
               </div>
             </div>
 
-            <div className="relative z-20 flex min-h-11 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-white/[0.86] px-4 py-2 text-xs text-slate-700 [scrollbar-width:thin] dark:border-white/10 dark:bg-[rgba(13,17,24,0.86)] dark:text-slate-200">
+            <div className="relative z-20 flex min-h-11 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-border bg-card px-4 py-2 text-xs text-foreground [scrollbar-width:thin]">
               <span className="mr-1 shrink-0 font-medium">Relation types</span>
               <Button
                 variant="ghost"
@@ -2312,8 +2301,8 @@ export function RepositoryIndexExplorer({
                     className={cn(
                       "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2 transition-colors",
                       hidden
-                        ? "border-slate-200 bg-slate-100 text-slate-400 line-through dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-500"
-                        : "border-slate-300 bg-white text-slate-800 hover:border-slate-400 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-100",
+                        ? "border-border bg-muted text-muted-foreground line-through"
+                        : "border-input bg-card text-foreground hover:border-primary/50",
                     )}
                     title={`${metadataLabel(facet)} · ${formatNumber(count)} relation${count === 1 ? "" : "s"}${origin ? ` · ${origin}` : ""}`}
                   >
@@ -2353,15 +2342,15 @@ export function RepositoryIndexExplorer({
                 )}
               </div>
               {!loadingGraph && renderedNodes.length > 0 && (
-                <div className="pointer-events-none absolute left-4 top-14 z-10 hidden lg:inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/[0.88] px-3 py-1.5 text-[11px] text-slate-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-950/75 dark:text-slate-300">
+                <div className="pointer-events-none absolute left-4 top-14 z-10 hidden lg:inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-[11px] text-muted-foreground shadow-sm">
                   <MousePointer2 className="h-3.5 w-3.5 text-primary" />
                   Arrows show direction · zoom for labels · double-click for neighborhood
                 </div>
               )}
 
               {(loadingGraph || loadingAll) && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 text-slate-700 dark:bg-[rgba(8,11,16,0.60)] dark:text-slate-200">
-                  <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 shadow-lg dark:border-white/10 dark:bg-[#111827]">
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/75 text-foreground">
+                  <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 shadow-lg">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     {loadingAll ? `${formatNumber(loadProgress)} relations loaded` : "Loading graph"}
                     {loadingAll && <Button variant="outline" size="sm" onClick={() => { cancelAllRef.current = true; }}>Stop loading</Button>}
@@ -2370,18 +2359,18 @@ export function RepositoryIndexExplorer({
               )}
 
               {!loadingGraph && renderedNodes.length === 0 && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center p-6 text-center text-slate-700 dark:text-slate-300">
-                  <div className="max-w-sm rounded-md border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-[#111827]">
-                    <Database className="mx-auto mb-3 h-8 w-8 text-slate-400 dark:text-slate-500" />
+                <div className="absolute inset-0 z-20 flex items-center justify-center p-6 text-center text-foreground">
+                  <div className="max-w-sm rounded-md border bg-card p-4 shadow-lg">
+                    <Database className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
                     <div className="font-medium">No repository index points found</div>
-                    <div className="mt-1 text-sm text-slate-500 dark:text-slate-500">
+                    <div className="mt-1 text-sm text-muted-foreground">
                       No records match the current filters. Show all relation types or include disconnected records.
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="absolute bottom-4 left-4 z-20 flex max-w-[calc(100%-2rem)] flex-nowrap gap-3 overflow-x-auto rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs text-slate-700 shadow-lg backdrop-blur [scrollbar-width:thin] dark:border-white/10 dark:bg-[rgba(13,17,24,0.88)] dark:text-slate-300">
+              <div className="absolute bottom-4 left-4 z-20 flex max-w-[calc(100%-2rem)] flex-nowrap gap-3 overflow-x-auto rounded-lg border bg-card px-3 py-2 text-xs text-foreground shadow-lg [scrollbar-width:thin]">
                 {nodeLegendItems.map((item) => (
                   <span key={item.kind} className="inline-flex shrink-0 items-center gap-1.5">
                     <span
@@ -2396,8 +2385,8 @@ export function RepositoryIndexExplorer({
 
               </div>
               {selectedEdge && (
-                <aside className="z-30 flex h-[520px] w-full shrink-0 flex-col overflow-hidden border-t border-slate-200 bg-background text-foreground lg:h-auto lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[400px] dark:border-white/10">
-                  <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10">
+                <aside className="z-30 flex h-[520px] w-full shrink-0 flex-col overflow-hidden border-t border-border bg-background text-foreground lg:h-auto lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[400px]">
+                  <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 text-sm font-medium">
                         <GitBranch className="h-4 w-4 text-primary" />
@@ -2406,7 +2395,7 @@ export function RepositoryIndexExplorer({
                       <h3 className="mt-3 break-words text-base font-semibold [overflow-wrap:anywhere]">
                         {metadataLabel(selectedEdge.label || selectedEdge.kind)}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         Directed source → target{selectedEdgeCount > 1 ? ` · ${formatNumber(selectedEdgeCount)} relations in this bundle` : ""}
                       </p>
                     </div>
@@ -2433,17 +2422,17 @@ export function RepositoryIndexExplorer({
                         ))}
                       </div>
 
-                      <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.04]">
+                      <div className="space-y-2 rounded-lg border bg-muted/60 p-3">
                         <button
                           type="button"
-                          className="w-full rounded-md border border-slate-200 bg-white p-3 text-left hover:border-primary/50 dark:border-white/10 dark:bg-black/20"
+                          className="w-full rounded-md border bg-card p-3 text-left hover:border-primary/50"
                           onClick={() => inspectGraphNode(selectedEdgeSource)}
                         >
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Source</div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Source</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {compactNodeTitle(selectedEdgeSource)}
                           </div>
-                          <div className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                          <div className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                             {selectedEdgeSource?.path || selectedEdge.source}
                           </div>
                         </button>
@@ -2453,32 +2442,32 @@ export function RepositoryIndexExplorer({
                         </div>
                         <button
                           type="button"
-                          className="w-full rounded-md border border-slate-200 bg-white p-3 text-left hover:border-primary/50 dark:border-white/10 dark:bg-black/20"
+                          className="w-full rounded-md border bg-card p-3 text-left hover:border-primary/50"
                           onClick={() => inspectGraphNode(selectedEdgeTarget)}
                         >
-                          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Target</div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Target</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {compactNodeTitle(selectedEdgeTarget)}
                           </div>
-                          <div className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere]">
+                          <div className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                             {selectedEdgeTarget?.path || selectedEdge.target}
                           </div>
                         </button>
                       </div>
 
                       {selectedEdge.relation && (
-                        <div className="space-y-2 rounded-md border border-cyan-200 bg-cyan-50/50 p-3 text-xs dark:border-cyan-400/20 dark:bg-cyan-500/[0.05]">
-                          <div><span className="text-slate-500">Declared in: </span>{selectedEdge.relation.path}:{selectedEdge.relation.span.start_line}</div>
-                          <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500">Source key: </span>{selectedEdge.relation.source_key}</div>
-                          <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500">Target key: </span>{selectedEdge.relation.target_key || "unresolved"}</div>
+                        <div className="space-y-2 rounded-md border border-accent/20 bg-accent/5 p-3 text-xs">
+                          <div><span className="text-muted-foreground">Declared in: </span>{selectedEdge.relation.path}:{selectedEdge.relation.span.start_line}</div>
+                          <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Source key: </span>{selectedEdge.relation.source_key}</div>
+                          <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Target key: </span>{selectedEdge.relation.target_key || "unresolved"}</div>
                           {selectedEdge.relation.evidence && (
-                            <div><span className="text-slate-500">Evidence: </span>{selectedEdge.relation.evidence}</div>
+                            <div><span className="text-muted-foreground">Evidence: </span>{selectedEdge.relation.evidence}</div>
                           )}
                         </div>
                       )}
 
                       {selectedEdgeCount > 1 && (
-                        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-400/20 dark:bg-amber-500/[0.06] dark:text-amber-100">
+                        <div className="rounded-md border border-warning/25 bg-warning/5 p-3 text-xs text-warning">
                           This file-map edge combines {formatNumber(selectedEdgeCount)} exact symbol relations with the same direction and type. Open the AST-symbol view to inspect each edge individually.
                         </div>
                       )}
@@ -2509,8 +2498,8 @@ export function RepositoryIndexExplorer({
               )}
 
               {selectedNode && (
-                <aside className="z-30 flex h-[520px] w-full shrink-0 flex-col overflow-hidden border-t border-slate-200 bg-background text-foreground lg:h-auto lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[400px] dark:border-white/10">
-                  <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/10">
+                <aside className="z-30 flex h-[520px] w-full shrink-0 flex-col overflow-hidden border-t border-border bg-background text-foreground lg:h-auto lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[400px]">
+                  <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Split className="h-4 w-4 text-primary" />
@@ -2521,7 +2510,7 @@ export function RepositoryIndexExplorer({
                       <h3 className="mt-3 break-words text-base font-semibold [overflow-wrap:anywhere]">
                         {selectedNode.title}
                       </h3>
-                      <p className="mt-1 break-words text-xs text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+                      <p className="mt-1 break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">
                         {nodeSubtitle(selectedNode)}
                       </p>
                     </div>
@@ -2530,7 +2519,7 @@ export function RepositoryIndexExplorer({
                       size="icon-sm"
                       aria-label="Close point inspector"
                       onClick={() => { ++pointRequestRef.current; setSelectedNode(null); }}
-                      className="shrink-0 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+                      className="shrink-0 text-muted-foreground hover:bg-muted"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -2546,33 +2535,33 @@ export function RepositoryIndexExplorer({
                       </div>
 
                       <div className="grid min-w-0 grid-cols-2 gap-2 text-xs">
-                        <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.04]">
-                          <div className="text-slate-500 dark:text-slate-400">Branch</div>
+                        <div className="min-w-0 rounded-md border bg-muted/60 p-2">
+                          <div className="text-muted-foreground">Branch</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {selectedNode.branch || "-"}
                           </div>
                         </div>
-                        <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.04]">
-                          <div className="text-slate-500 dark:text-slate-400">Language</div>
+                        <div className="min-w-0 rounded-md border bg-muted/60 p-2">
+                          <div className="text-muted-foreground">Language</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {selectedNode.language || selectedNode.filetype || "-"}
                           </div>
                         </div>
-                        <div className="col-span-2 min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.04]">
-                          <div className="text-slate-500 dark:text-slate-400">File</div>
+                        <div className="col-span-2 min-w-0 rounded-md border bg-muted/60 p-2">
+                          <div className="text-muted-foreground">File</div>
                           <div className="mt-1 max-w-full break-words font-medium [overflow-wrap:anywhere]">
                             {selectedNode.path || "-"}
                           </div>
                         </div>
-                        <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.04]">
-                          <div className="text-slate-500 dark:text-slate-400">Lines</div>
+                        <div className="min-w-0 rounded-md border bg-muted/60 p-2">
+                          <div className="text-muted-foreground">Lines</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {selectedNode.startLine || "-"}
                             {selectedNode.endLine ? `-${selectedNode.endLine}` : ""}
                           </div>
                         </div>
-                        <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.04]">
-                          <div className="text-slate-500 dark:text-slate-400">Record key</div>
+                        <div className="min-w-0 rounded-md border bg-muted/60 p-2">
+                          <div className="text-muted-foreground">Record key</div>
                           <div className="mt-1 break-words font-medium [overflow-wrap:anywhere]">
                             {selectedFile?.key || selectedEntity?.key || selectedRelationRecord?.key || selectedNode.id}
                           </div>
@@ -2583,7 +2572,7 @@ export function RepositoryIndexExplorer({
                         <Button
                           variant="outline"
                           size="sm"
-                          className="min-w-[120px] flex-1 border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:bg-white/10"
+                          className="min-w-[120px] flex-1"
                           onClick={() => setNeighborhoodRoot(selectedNode.id)}
                         >
                           <MousePointer2 className="h-4 w-4" />
@@ -2593,7 +2582,7 @@ export function RepositoryIndexExplorer({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="min-w-[120px] flex-1 border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:bg-white/10"
+                            className="min-w-[120px] flex-1"
                           onClick={filterToNode}
                         >
                             {selectedNode.recordType === "file_aggregate" ? (
@@ -2608,7 +2597,7 @@ export function RepositoryIndexExplorer({
                           <Button
                             variant="outline"
                             size="sm"
-                            className="min-w-[120px] flex-1 border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-slate-100 dark:hover:bg-white/10"
+                            className="min-w-[120px] flex-1"
                             onClick={() => loadPoint(selectedNode, true)}
                             disabled={loadingNode}
                           >
@@ -2631,7 +2620,7 @@ export function RepositoryIndexExplorer({
                       {selectedNode.signature && (
                         <div>
                           <div className="mb-2 text-sm font-medium">Signature</div>
-                          <pre className="max-h-40 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 [overflow-wrap:anywhere] dark:border-white/10 dark:bg-black/30 dark:text-slate-200">
+                          <pre className="max-h-40 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/60 p-3 text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">
                             {selectedNode.signature}
                           </pre>
                         </div>
@@ -2663,37 +2652,37 @@ export function RepositoryIndexExplorer({
                       {selectedCanonicalRecord && (
                         <div>
                           <div className="mb-2 text-sm font-medium">Canonical structural record</div>
-                          <div className="space-y-3 rounded-md border border-cyan-200 bg-cyan-50/50 p-3 text-xs dark:border-cyan-400/20 dark:bg-cyan-500/[0.05]">
+                          <div className="space-y-3 rounded-md border border-accent/20 bg-accent/5 p-3 text-xs">
                             {selectedEntity && (
                               <div className="space-y-1">
-                                <div><span className="text-slate-500 dark:text-slate-400">Name: </span>{selectedEntity.name || "-"}</div>
-                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Qualified name: </span>{selectedEntity.qualified_name || "-"}</div>
-                                <div><span className="text-slate-500 dark:text-slate-400">AST node: </span>{selectedEntity.node_type}</div>
+                                <div><span className="text-muted-foreground">Name: </span>{selectedEntity.name || "-"}</div>
+                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Qualified name: </span>{selectedEntity.qualified_name || "-"}</div>
+                                <div><span className="text-muted-foreground">AST node: </span>{selectedEntity.node_type}</div>
                                 {selectedEntity.parent_key && (
-                                  <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Parent key: </span>{selectedEntity.parent_key}</div>
+                                  <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Parent key: </span>{selectedEntity.parent_key}</div>
                                 )}
                               </div>
                             )}
                             {selectedFile && (
                               <div className="space-y-1">
-                                <div><span className="text-slate-500 dark:text-slate-400">Parser status: </span>{selectedFile.status}</div>
-                                <div><span className="text-slate-500 dark:text-slate-400">Plugin: </span>{selectedFile.plugin_id || "unsupported"}</div>
-                                <div><span className="text-slate-500 dark:text-slate-400">Language: </span>{selectedFile.language_id || "unknown"}</div>
+                                <div><span className="text-muted-foreground">Parser status: </span>{selectedFile.status}</div>
+                                <div><span className="text-muted-foreground">Plugin: </span>{selectedFile.plugin_id || "unsupported"}</div>
+                                <div><span className="text-muted-foreground">Language: </span>{selectedFile.language_id || "unknown"}</div>
                               </div>
                             )}
                             {selectedRelationRecord && (
                               <div className="space-y-1">
-                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Source key: </span>{selectedRelationRecord.source_key}</div>
-                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Target: </span>{selectedRelationRecord.target}</div>
-                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Target key: </span>{selectedRelationRecord.target_key || "unresolved"}</div>
+                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Source key: </span>{selectedRelationRecord.source_key}</div>
+                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Target: </span>{selectedRelationRecord.target}</div>
+                                <div className="break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Target key: </span>{selectedRelationRecord.target_key || "unresolved"}</div>
                                 {selectedRelationRecord.evidence && (
-                                  <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"><span className="text-slate-500 dark:text-slate-400">Evidence: </span>{selectedRelationRecord.evidence}</div>
+                                  <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"><span className="text-muted-foreground">Evidence: </span>{selectedRelationRecord.evidence}</div>
                                 )}
                               </div>
                             )}
                             {selectedSpan && (
                               <div>
-                                <span className="text-slate-500 dark:text-slate-400">Exact span: </span>
+                                <span className="text-muted-foreground">Exact span: </span>
                                 bytes {selectedSpan.start_byte}-{selectedSpan.end_byte}, lines {selectedSpan.start_line}:{selectedSpan.start_column}-{selectedSpan.end_line}:{selectedSpan.end_column}
                               </div>
                             )}
@@ -2720,7 +2709,7 @@ export function RepositoryIndexExplorer({
                                 <summary className="cursor-pointer font-medium">
                                   {selectedCaptures.length} Tree-sitter capture{selectedCaptures.length === 1 ? "" : "s"}
                                 </summary>
-                                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-white/70 p-2 dark:bg-black/20">
+                                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-card p-2">
                                   {JSON.stringify(selectedCaptures, null, 2)}
                                 </pre>
                               </details>
@@ -2740,27 +2729,27 @@ export function RepositoryIndexExplorer({
                               return (
                                 <div
                                   key={edge.id}
-                                  className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/[0.04]"
+                                  className="min-w-0 rounded-md border bg-muted/60 px-2 py-1.5 text-xs"
                                 >
                                   <div className="flex min-w-0 items-center gap-2">
                                     <span
                                       className="h-2 w-5 shrink-0 rounded-full"
                                       style={{ backgroundColor: style.color }}
                                     />
-                                    <Badge variant="outline" className="shrink-0 border-slate-300 text-[10px] dark:border-white/20">
+                                    <Badge variant="outline" className="shrink-0 border-input text-[10px]">
                                       {style.label}
                                     </Badge>
-                                    <button type="button" onClick={() => inspectGraphNode(otherNode)} className="min-w-0 break-words text-left text-slate-600 underline decoration-slate-300 underline-offset-4 hover:text-primary [overflow-wrap:anywhere] dark:text-slate-300">
+                                    <button type="button" onClick={() => inspectGraphNode(otherNode)} className="min-w-0 break-words text-left text-muted-foreground underline decoration-input underline-offset-4 hover:text-primary [overflow-wrap:anywhere]">
                                       {outgoing ? "to" : "from"} {compactNodeTitle(otherNode)}
                                     </button>
                                   </div>
                                   {(edge.tokens || []).length > 0 && (
-                                    <div className="mt-1 min-w-0 break-words pl-7 text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+                                    <div className="mt-1 min-w-0 break-words pl-7 text-muted-foreground [overflow-wrap:anywhere]">
                                       {(edge.tokens || []).slice(0, 4).join(", ")}
                                     </div>
                                   )}
                                   {edge.relation?.evidence && (
-                                    <div className="mt-1 min-w-0 whitespace-pre-wrap break-words pl-7 text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+                                    <div className="mt-1 min-w-0 whitespace-pre-wrap break-words pl-7 text-muted-foreground [overflow-wrap:anywhere]">
                                       {edge.relation.evidence}
                                     </div>
                                   )}
@@ -2773,7 +2762,7 @@ export function RepositoryIndexExplorer({
 
                       <div>
                         <div className="mb-2 text-sm font-medium">Content Preview</div>
-                        <pre className="max-h-72 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 [overflow-wrap:anywhere] dark:border-white/10 dark:bg-black/30 dark:text-slate-200">
+                        <pre className="max-h-72 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/60 p-3 text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">
                           {selectedNode.text || selectedNode.preview || "No preview available"}
                         </pre>
                       </div>
@@ -2785,10 +2774,10 @@ export function RepositoryIndexExplorer({
                             {selectedMetadata.slice(0, 42).map(([key, value]) => (
                               <div
                                 key={key}
-                                className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs dark:border-white/10 dark:bg-white/[0.04]"
+                                className="min-w-0 rounded-md border bg-muted/60 px-2 py-1.5 text-xs"
                               >
-                                <div className="break-words font-medium text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">{key}</div>
-                                <div className="mt-1 whitespace-pre-wrap break-words text-slate-800 [overflow-wrap:anywhere] dark:text-slate-200">
+                                <div className="break-words font-medium text-muted-foreground [overflow-wrap:anywhere]">{key}</div>
+                                <div className="mt-1 whitespace-pre-wrap break-words text-foreground [overflow-wrap:anywhere]">
                                   {metricValue(value)}
                                 </div>
                               </div>
@@ -2798,15 +2787,15 @@ export function RepositoryIndexExplorer({
                       )}
 
                       {selectedProvenance.length > 0 && (
-                        <details className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/[0.04]">
+                        <details className="rounded-md border bg-muted/60 px-3 py-2 text-xs">
                           <summary className="cursor-pointer text-sm font-medium">
                             Index provenance
                           </summary>
                           <div className="mt-2 space-y-2">
                             {selectedProvenance.map(([label, value]) => (
                               <div key={String(label)} className="min-w-0">
-                                <div className="text-slate-500 dark:text-slate-400">{String(label)}</div>
-                                <div className="mt-0.5 whitespace-pre-wrap break-words font-mono text-slate-700 [overflow-wrap:anywhere] dark:text-slate-200">
+                                <div className="text-muted-foreground">{String(label)}</div>
+                                <div className="mt-0.5 whitespace-pre-wrap break-words font-mono text-foreground [overflow-wrap:anywhere]">
                                   {metricValue(value)}
                                 </div>
                               </div>

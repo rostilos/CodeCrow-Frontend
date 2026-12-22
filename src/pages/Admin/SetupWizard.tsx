@@ -16,7 +16,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -150,7 +149,7 @@ export default function SetupWizard() {
   const goToAdmin = () => navigate("/admin/settings");
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="standalone">
       <div className="w-full max-w-2xl">
         {/* Progress indicator */}
         <div className="flex items-center justify-center gap-2 mb-8">
@@ -169,7 +168,7 @@ export default function SetupWizard() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <step.icon className="h-8 w-8 text-primary" />
             </div>
-            <CardTitle className="text-2xl">{step.label}</CardTitle>
+            <h1 className="text-3xl font-bold">{step.label}</h1>
             <CardDescription className="text-base">
               {step.description}
             </CardDescription>

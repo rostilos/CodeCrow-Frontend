@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 const source = await readFile(new URL('../src/pages/Account/Billing/usage.ts', import.meta.url), 'utf8');
-const { breakdown } = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, {
+const { breakdown, qualifyingProjects, tokenLeaders } = await import('data:text/javascript;base64,' + Buffer.from(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
 }).outputText).toString('base64'));
 
@@ -25,4 +25,16 @@ test('monthly activity is separate from fees, actors are grouped by identity, an
   assert.equal(breakdown(data, 'Members', '1').rows[0].reviews, 5);
   assert.equal(breakdown(data, 'Operations', '2').rows[0].name, 'QA documentation');
   assert.deepEqual(breakdown(data, 'AI keys', '').rows.map(p => [p.name, p.calls]), [['Managed AI', 1], ['Own key', 1]]);
+});
+
+test('billing uses ledger PRs at the threshold and keeps activity separate', () => {
+  assert.equal(qualifyingProjects({ threshold: 3, projects: [{ prs: 2 }, { prs: 3 }, { prs: 5 }] }), 2);
+  assert.equal(qualifyingProjects({ threshold: 4, projects: [] }), 0);
+});
+
+test('token chart follows the ranked breakdown and omits rows with no reported tokens', () => {
+  const rows = [12, 10, 8, 7, 5, 2, 0].map(inputTokens => ({ inputTokens, outputTokens: 0, cachedTokens: 3 }));
+  assert.deepEqual(tokenLeaders(rows), rows.slice(0, 5));
+  assert.deepEqual(tokenLeaders(rows.slice(6)), []);
+  assert.equal(tokenLeaders([{ inputTokens: 0, outputTokens: 10 }]).length, 1);
 });

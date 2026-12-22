@@ -77,7 +77,7 @@ export default function GitHubOAuthCallback() {
     };
 
     return (
-        <div className="container mx-auto p-6 flex items-center justify-center min-h-[60vh]">
+        <div className="app-page flex items-center justify-center min-h-[60vh]">
             <Card className="w-full max-w-md">
                 <CardHeader className="text-center">
                     <div className="flex justify-center mb-4">

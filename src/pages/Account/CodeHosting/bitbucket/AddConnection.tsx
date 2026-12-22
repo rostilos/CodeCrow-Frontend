@@ -1,9 +1,9 @@
+import { PageHeader } from "@/components/ui/page-header";
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from "@/components/ui/card.tsx";
 import {Button} from "@/components/ui/button.tsx";
 import {Input} from "@/components/ui/input.tsx";
 import {PasswordInput} from "@/components/ui/password-input.tsx";
 import {Label} from "@/components/ui/label.tsx";
-import {Switch} from "@/components/ui/switch.tsx";
 import {Separator} from "@/components/ui/separator.tsx";
 import {ArrowLeft, GitBranch, Key, Link, Save} from "lucide-react";
 import {useState} from "react";
@@ -13,7 +13,7 @@ import {z} from "zod";
 import {useForm} from "react-hook-form";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {bitbucketCloudService} from "@/api_service/codeHosting/bitbucket/cloud/bitbucketCloudService.ts";
-import {Form, FormControl, FormField, FormItem, FormLabel, FormMessage} from "@/components/ui/form.tsx";
+import { Form } from "@/components/ui/form.tsx";
 import {BitbucketConnection} from "@/api_service/codeHosting/bitbucket/cloud/bitbucketCloudService.interface.ts";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { useWorkspaceRoutes } from "@/hooks/useWorkspaceRoutes";
@@ -75,7 +75,7 @@ export default function AddConnection() {
 
 
     return (
-        <div className="container mx-auto p-6 space-y-6">
+        <div className="app-form">
             <Button
                 variant="ghost"
                 size="sm"
@@ -88,7 +88,7 @@ export default function AddConnection() {
 
             <div className="flex items-center space-x-2">
                 <GitBranch className="h-6 w-6 text-primary"/>
-                <h1 className="text-3xl font-bold">Add Bitbucket Connection</h1>
+                <PageHeader title="Add Bitbucket Connection" />
             </div>
 
             <Form {...form}>
@@ -186,7 +186,7 @@ export default function AddConnection() {
                     {/*    </CardHeader>*/}
                     {/*    <CardContent className="space-y-4">*/}
                     {/*        <div className="space-y-4">*/}
-                    {/*            <div className="flex items-center justify-between">*/}
+                    {/*            <div className="app-toolbar">*/}
                     {/*                <div className="space-y-0.5">*/}
                     {/*                    <Label>Repository Access</Label>*/}
                     {/*                    <p className="text-sm text-muted-foreground">*/}
@@ -199,7 +199,7 @@ export default function AddConnection() {
                     {/*                />*/}
                     {/*            </div>*/}
 
-                    {/*            <div className="flex items-center justify-between">*/}
+                    {/*            <div className="app-toolbar">*/}
                     {/*                <div className="space-y-0.5">*/}
                     {/*                    <Label>Pull Request Access</Label>*/}
                     {/*                    <p className="text-sm text-muted-foreground">*/}
@@ -212,7 +212,7 @@ export default function AddConnection() {
                     {/*                />*/}
                     {/*            </div>*/}
 
-                    {/*            <div className="flex items-center justify-between">*/}
+                    {/*            <div className="app-toolbar">*/}
                     {/*                <div className="space-y-0.5">*/}
                     {/*                    <Label>Webhook Access</Label>*/}
                     {/*                    <p className="text-sm text-muted-foreground">*/}

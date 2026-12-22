@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, useEffect } from 'react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { qualityGateService, QualityGate } from '@/api_service/qualitygate/qualityGateService';
@@ -213,42 +214,16 @@ export default function QualityGatesPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] relative overflow-hidden">
-      {/* Background decorative elements */}
-      <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-40 -left-40 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main Content Wrapper */}
-      <div className="relative z-10 w-full">
-        {/* Page Header */}
-        <div className="w-full bg-background/40 backdrop-blur-xl border-b border-border/40 shadow-sm sticky top-0 z-40">
-          <div className="container mx-auto px-4 lg:px-8 py-6 sm:py-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-              <div className="flex items-center gap-5">
-                <div className="p-3 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/20 shadow-inner">
-                  <ShieldCheck className="h-8 w-8 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">
-                    Quality Gates
-                  </h1>
-                  <p className="text-base text-muted-foreground font-medium mt-1">
-                    Define rules to determine if code analysis passes or fails
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <Button size="lg" onClick={handleCreateNew} className="shadow-md hover:shadow-lg transition-all animate-in fade-in slide-in-from-right-4">
+    <div className="app-page">
+      <PageHeader
+        title="Quality Gates"
+        description="Define rules to determine if code analysis passes or fails"
+        actions={<Button onClick={handleCreateNew}>
                   <Plus className="mr-2 h-5 w-5" />
                   <span>Create Quality Gate</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+                </Button>}
+      />
 
-        <div className="container mx-auto px-4 lg:px-8 py-8 space-y-10">
           <div className="space-y-6">
 
             {isLoading ? (
@@ -283,9 +258,8 @@ export default function QualityGatesPage() {
               </Card>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {qualityGates.map((gate, index) => (
-                  <Card key={gate.id} className={`group relative flex flex-col overflow-hidden transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-primary/10 bg-card/60 backdrop-blur-xl border-border/50 hover:border-primary/40 animate-in fade-in slide-in-from-bottom-8 ${gate.isDefault ? 'border-primary/60' : ''}`} style={{ animationFillMode: "both", animationDelay: `${index * 50}ms` }}>
-                    <div className={`pointer-events-none absolute top-0 left-0 z-20 w-full h-1 transition-all duration-500 bg-[length:200%_auto] ${gate.isDefault ? 'bg-gradient-to-r from-primary/60 via-primary to-primary/60 opacity-100 group-hover:animate-pulse' : 'bg-gradient-to-r from-muted to-muted-foreground/30 opacity-50 group-hover:opacity-80 group-hover:from-primary/40 group-hover:to-primary/20'}`} />
+                {qualityGates.map((gate) => (
+                  <Card key={gate.id} className={`app-item group ${gate.isDefault ? 'border-primary/60' : ''}`}>
 
                     <CardHeader className="pb-3 pt-5 px-5 relative z-10">
                       <div className="flex items-start justify-between">
@@ -381,8 +355,6 @@ export default function QualityGatesPage() {
               </AlertDialogContent>
             </AlertDialog>
           </div>
-        </div>
-      </div>
     </div>
   );
 }

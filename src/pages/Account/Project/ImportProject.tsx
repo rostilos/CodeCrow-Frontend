@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { OpenRouterProviderSelector } from "@/components/OpenRouterProviderSelector";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -19,7 +20,6 @@ import {
   Info,
   Webhook,
   Workflow,
-  RefreshCw,
   Key,
 } from "lucide-react";
 import { Github } from "lucide-react";
@@ -34,12 +34,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
-  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -60,7 +58,6 @@ import {
   AIProviderKey,
   CreateAIConnectionRequest,
 } from "@/api_service/ai/aiConnectionService";
-import { GitLabRepositoryTokenForm } from "@/components/gitlab/GitLabRepositoryTokenForm";
 import {
   RepositoryTokenForm,
   RepositoryTokenData,
@@ -905,7 +902,7 @@ export default function ImportProject() {
 
   if (isLoadingConnections) {
     return (
-      <div className="container mx-auto p-6 max-w-4xl">
+      <div className="app-form">
         <Card>
           <CardContent className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -918,7 +915,7 @@ export default function ImportProject() {
 
   if (connectionId && isLoading && !connection) {
     return (
-      <div className="container mx-auto p-6 max-w-4xl">
+      <div className="app-form">
         <Card>
           <CardContent className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -930,7 +927,7 @@ export default function ImportProject() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl space-y-6">
+    <div className="app-form">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button
@@ -960,16 +957,13 @@ export default function ImportProject() {
           Back
         </Button>
         <div>
-          <h1 className="text-2xl font-bold">Add Project</h1>
-          <p className="text-muted-foreground">
-            {currentStep === 0
+          <PageHeader title="Add Project" description={currentStep === 0
               ? showRepoTokenForm
                 ? `Connect a ${selectedProvider ? PROVIDER_INFO[selectedProvider]?.name : ""} repository using Access Token`
                 : selectedProvider
                   ? `Select a ${PROVIDER_INFO[selectedProvider]?.name} connection or use a repository access token`
                   : "Select a VCS platform to add a project from"
-              : `Add a repository from ${connection?.connectionName || "your VCS connection"}`}
-          </p>
+              : `Add a repository from ${connection?.connectionName || "your VCS connection"}`} />
         </div>
       </div>
 
@@ -1606,7 +1600,7 @@ export default function ImportProject() {
                   {(showCreateAi || aiConnections.length === 0) && (
                     <div className="space-y-4">
                       {aiConnections.length > 0 && (
-                        <div className="flex items-center justify-between">
+                        <div className="app-toolbar">
                           <Label className="text-base font-semibold">
                             Create New AI Connection
                           </Label>
