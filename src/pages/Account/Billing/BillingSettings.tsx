@@ -34,7 +34,8 @@ function BillingPanel({ slug }: { slug: string }) {
     setBusy(true); setError(null);
     try {
       await action();
-      await Promise.all([subscription.refetch(), client.invalidateQueries({ queryKey: ['managed-models', slug] })]);
+      await Promise.all([subscription.refetch(), client.invalidateQueries({ queryKey: ['billing', slug, 'usage'] }),
+        client.invalidateQueries({ queryKey: ['managed-models', slug] })]);
     } catch (failure) { setError(message(failure)); }
     finally { setBusy(false); }
   }

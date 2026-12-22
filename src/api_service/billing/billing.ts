@@ -95,6 +95,35 @@ export interface ProjectBilling {
     orders: { reference: string; month: string | null; units: number; paid: boolean }[];
 }
 
+export interface UsageTotals {
+    prs: number;
+    reviews: number;
+    calls: number;
+    failed: number;
+    pending: number;
+    inputTokens: number;
+    outputTokens: number;
+    cachedTokens: number;
+    inputReports: number;
+    outputReports: number;
+    cacheReports: number;
+    credits: number;
+    reserved: number;
+}
+
+export interface MonthlyUsage extends ProjectBilling {
+    activatedAt: string | null;
+    rows: (UsageTotals & {
+        projectId: number;
+        projectName: string;
+        actorId: number;
+        actor: string;
+        source: string;
+        operation: string;
+        managed: boolean | null;
+    })[];
+}
+
 export interface CreateCheckoutRequest {
     reference: string;
     successUrl: string;
@@ -316,9 +345,9 @@ class BillingApiService extends ApiService {
 
     // ==================== Usage ====================
 
-    async getUsage(workspaceSlug: string): Promise<ProjectBilling | UsageResponse | NonNullable<SubscriptionResponse['credits']>> {
-        return this.request<ProjectBilling | UsageResponse | NonNullable<SubscriptionResponse['credits']>>(
-            `/workspaces/${workspaceSlug}/billing/usage`,
+    async getUsage(workspaceSlug: string, month: string): Promise<MonthlyUsage | UsageResponse | NonNullable<SubscriptionResponse['credits']>> {
+        return this.request<MonthlyUsage | UsageResponse | NonNullable<SubscriptionResponse['credits']>>(
+            `/workspaces/${workspaceSlug}/billing/usage?month=${encodeURIComponent(month)}`,
             { method: 'GET' },
             true
         );
