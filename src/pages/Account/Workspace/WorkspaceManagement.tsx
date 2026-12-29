@@ -54,8 +54,6 @@ export default function WorkspaceManagementPage() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case "members":
-        return <WorkspaceMembers />;
       case "billing":
         return <BillingSettings />;
       case "configuration":
@@ -63,7 +61,7 @@ export default function WorkspaceManagementPage() {
       case "danger":
         return <WorkspaceDangerZone />;
       default:
-        return <WorkspaceMembers />;
+        return <WorkspaceMembers key={currentWorkspace?.slug} />;
     }
   };
 

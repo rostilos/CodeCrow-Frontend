@@ -49,7 +49,26 @@ export interface BindAiConnectionRequest {
   aiConnectionId: number;
 }
 
+export type ReasoningOverrides = Record<string, string>;
+export type ReasoningScope = { projectId: number } | { connectionId: number } | undefined;
+export interface ReasoningSettings {
+  profile: { source: string; levels: string[]; defaults: ReasoningOverrides };
+  overrides: ReasoningOverrides;
+  inherited: ReasoningOverrides;
+  effective: ReasoningOverrides;
+}
+
 class AIConnectionService extends ApiService {
+  reasoningSettings(workspaceSlug: string, scope: ReasoningScope, overrides?: ReasoningOverrides) {
+    const query = scope ? "?" + new URLSearchParams(
+      Object.entries(scope).map(([key, value]) => [key, String(value)]),
+    ) : "";
+    return this.request<ReasoningSettings>(
+      `/${workspaceSlug}/ai/reasoning${query}`,
+      overrides ? { method: "PUT", body: JSON.stringify(overrides) } : {},
+    );
+  }
+
   async createConnection(
     workspaceSlug: string,
     data: CreateAIConnectionRequest,

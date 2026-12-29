@@ -1,3 +1,4 @@
+import { ProviderIcon, providerInfo } from "@/components/ProviderIcon";
 import { severityStyle } from "@/components/ui/severity";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page-header";
@@ -6,7 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BookOpenCheck,
   Database,
-  Eye,
+  CalendarDays,
+  Cpu,
   FolderKanban,
   GitBranch,
   ListFilter,
@@ -16,7 +18,6 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
-  Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -71,6 +72,8 @@ interface Project {
   namespace?: string;
   vcsConnectionId?: number;
   aiConnectionId?: number;
+  aiConnectionName?: string | null;
+  lastAnalysisAt?: string | null;
   projectVcsWorkspace?: string;
   projectVcsRepoSlug?: string;
   isActive?: boolean;
@@ -148,14 +151,8 @@ const loadVcsConnectionSummaries = async (
   ];
 };
 
-const formatProvider = (provider?: string | null) => {
-  if (!provider) return "No provider";
-  return provider
-    .replace(/_/g, " ")
-    .replace(/-/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (character) => character.toUpperCase());
-};
+const formatProvider = (provider: Project["vcsProvider"]) =>
+  provider ? providerInfo[provider]?.name ?? provider : "No provider";
 
 const getRepositoryInfo = (workspace?: string, slug?: string) => {
   if (!workspace || !slug) return "No repository";
@@ -201,10 +198,10 @@ const getQualityScoreClass = (score: QualityScore | null) => {
 };
 
 const getCommentVisibility = (project: Project) => {
-  if (!project.qaAutoDocConfig?.enabled) return "QA documentation disabled";
+  if (!project.qaAutoDocConfig?.enabled) return "Off";
 
   const visibility = project.qaAutoDocConfig.commentVisibility;
-  if (!visibility) return "Visible to everyone";
+  if (!visibility) return "Everyone";
 
   const visibilityName =
     visibility.displayName ||
@@ -216,54 +213,18 @@ const getCommentVisibility = (project: Project) => {
 };
 
 const getRagState = (project: Project) => {
-  if (!project.ragConfig?.enabled) {
-    return {
-      label: "RAG off",
-      className: "border-border bg-muted/60 text-muted-foreground",
-    };
-  }
-
-  if (project.ragStatus === null) {
-    return {
-      label: "RAG unavailable",
-      className:
-        "border-amber-500/30 bg-amber-500/10 text-warning",
-    };
-  }
+  if (!project.ragConfig?.enabled) return { label: "Off", className: "text-muted-foreground" };
+  if (project.ragStatus === null) return { label: "Unavailable", className: "text-warning" };
 
   const status = project.ragStatus?.indexStatus?.status;
-  if (status === "INDEXED") {
-    return {
-      label: "RAG indexed",
-      className:
-        "border-emerald-500/30 bg-emerald-500/10 text-success",
-    };
-  }
   if (status === "INDEXING" || status === "UPDATING") {
-    return {
-      label: status === "INDEXING" ? "RAG indexing" : "RAG updating",
-      className:
-        "border-blue-500/30 bg-blue-500/10 text-accent",
-    };
+    return { label: status === "INDEXING" ? "Indexing" : "Updating", className: "text-accent" };
   }
-  if (status === "FAILED") {
-    return {
-      label: "RAG failed",
-      className: "border-destructive/30 bg-destructive/10 text-destructive",
-    };
-  }
+  if (status === "FAILED") return { label: "Failed", className: "text-destructive" };
 
-  return project.ragStatus?.isIndexed
-    ? {
-        label: "RAG indexed",
-        className:
-          "border-emerald-500/30 bg-emerald-500/10 text-success",
-      }
-    : {
-        label: "RAG not indexed",
-        className:
-          "border-amber-500/30 bg-amber-500/10 text-warning",
-      };
+  return status === "INDEXED" || project.ragStatus?.isIndexed
+    ? { label: "Indexed", className: "text-success" }
+    : { label: "Not indexed", className: "text-warning" };
 };
 
 const isFullyConfigured = (project: Project) =>
@@ -283,7 +244,7 @@ const countActiveFilters = (filters: ProjectFilters) =>
 
 interface ProjectFiltersPanelProps {
   filters: ProjectFilters;
-  providers: string[];
+  providers: NonNullable<ProjectDTO["vcsProvider"]>[];
   idPrefix: string;
   onChange: (filters: ProjectFilters) => void;
   onClear: () => void;
@@ -564,6 +525,8 @@ export default function ProjectManagement() {
           namespace: project.namespace || "",
           vcsConnectionId: project.vcsConnectionId,
           aiConnectionId: project.aiConnectionId,
+          aiConnectionName: project.aiConnectionName,
+          lastAnalysisAt: project.lastAnalysisAt,
           projectVcsWorkspace: project.projectVcsWorkspace,
           projectVcsRepoSlug: project.projectVcsRepoSlug,
           isActive: project.isActive ?? project.active,
@@ -642,6 +605,7 @@ export default function ProjectManagement() {
           project.projectVcsWorkspace,
           project.projectVcsRepoSlug,
           project.vcsConnectionName,
+          project.aiConnectionName,
           project.taskManagementConnectionName,
           project.mainBranch,
         ];
@@ -886,6 +850,7 @@ export default function ProjectManagement() {
                     const stats = project.defaultBranchStats;
                     const qualityScore = getQualityScore(project);
                     const ragState = getRagState(project);
+                    const lastAnalysis = project.lastAnalysisAt ? new Date(project.lastAnalysisAt) : null;
                     const taskConnectionId =
                       project.taskManagementConfig
                         ?.taskManagementConnectionId;
@@ -905,13 +870,11 @@ export default function ProjectManagement() {
                         <CardContent className="p-0">
                           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                             <div className="flex min-w-0 flex-1 items-center gap-3 pr-10 sm:pr-0">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                <FolderKanban className="h-5 w-5" />
-                              </div>
+                              <ProviderIcon provider={project.vcsProvider} />
                               <div className="min-w-0">
                                 <div className="flex min-w-0 items-center gap-2">
-                                  <h2 className="truncate text-base font-semibold transition-colors group-hover:text-primary">
-                                    <Link to={routes.projectDetail(project.namespace || project.id)}
+                                  <h2 className="min-w-0 text-base font-semibold transition-colors group-hover:text-primary">
+                                    <Link className="block truncate" title={project.name} to={routes.projectDetail(project.namespace || project.id)}
                                       onClick={event => event.stopPropagation()}>{project.name}</Link>
                                   </h2>
                                   <span
@@ -1014,69 +977,31 @@ export default function ProjectManagement() {
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/10 px-4 py-2.5 text-xs">
-                            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-1 text-sky-700 dark:text-sky-300">
-                              <GitBranch className="h-3.5 w-3.5 shrink-0" />
-                              <span className="font-medium">
-                                {project.mainBranch || "No main branch"}
-                              </span>
-                            </span>
-                            <span
-                              className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 ${
-                                project.qaAutoDocConfig?.enabled
-                                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                  : "border-border bg-muted/60 text-muted-foreground"
-                              }`}
-                              title={getCommentVisibility(project)}
-                            >
-                              <BookOpenCheck className="h-3.5 w-3.5 shrink-0" />
-                              <span className="max-w-[180px] truncate">
-                                {project.qaAutoDocConfig?.enabled
-                                  ? getCommentVisibility(project)
-                                  : "QA documentation off"}
-                              </span>
-                              {project.qaAutoDocConfig?.enabled && (
-                                <Eye className="h-3 w-3 shrink-0" />
-                              )}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 ${ragState.className}`}
-                              title={
+                          <dl className="mx-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t py-3 text-xs sm:grid-cols-3 xl:grid-cols-[1fr_1.5fr_1.1fr_1fr_0.9fr_1.1fr]">
+                            {([
+                              [GitBranch, "Main branch", project.mainBranch || "Not set"],
+                              [Cpu, "AI connection", project.aiConnectionName ||
+                                (project.aiConnectionId ? `Connection #${project.aiConnectionId}` : "Not linked")],
+                              [ListTodo, "Tasks", project.taskManagementConnectionName ||
+                                (taskConnectionId ? `Connection #${taskConnectionId}` : "Off")],
+                              [BookOpenCheck, "QA docs", getCommentVisibility(project)],
+                              [Database, "RAG index", ragState.label, ragState.className,
                                 project.ragConfig?.enabled
                                   ? `Branch: ${project.ragConfig.branch || project.mainBranch || "main"}`
-                                  : undefined
-                              }
-                            >
-                              <Database className="h-3.5 w-3.5" />
-                              {ragState.label}
-                            </span>
-                            <span
-                              className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 ${
-                                taskConnectionId
-                                  ? "border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300"
-                                  : "border-border bg-muted/60 text-muted-foreground"
-                              }`}
-                              title={project.taskManagementConnectionName}
-                            >
-                              <ListTodo className="h-3.5 w-3.5 shrink-0" />
-                              <span className="max-w-[170px] truncate">
-                                {project.taskManagementConnectionName ||
-                                  (taskConnectionId
-                                    ? `Task connection #${taskConnectionId}`
-                                    : "Task management off")}
-                              </span>
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 ${
-                                project.aiConnectionId
-                                  ? "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300"
-                                  : "border-border bg-muted/60 text-muted-foreground"
-                              }`}
-                            >
-                              <Zap className="h-3.5 w-3.5" />
-                              AI {project.aiConnectionId ? "connected" : "off"}
-                            </span>
-                          </div>
+                                  : undefined],
+                              [CalendarDays, "Last analysis", lastAnalysis?.toLocaleDateString(undefined, {
+                                month: "short", day: "numeric", year: "numeric",
+                              }) ?? "Never", undefined, lastAnalysis?.toLocaleString()],
+                            ] as const).map(([Icon, label, value, color, title]) => (
+                              <div key={label} className="min-w-0" title={title || value}>
+                                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  {label}
+                                </dt>
+                                <dd className={`mt-1 truncate font-medium ${color ?? ""}`}>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
                         </CardContent>
                       </Card>
                     );

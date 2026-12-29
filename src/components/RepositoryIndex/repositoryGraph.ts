@@ -16,7 +16,12 @@ export function pointFilters(node: RepositoryIndexNode, branches?: string[]) {
   return { branches: node.branch ? [node.branch] : branches || [] };
 }
 
-export function traceDistances(nodes: RepositoryIndexNode[], edges: RepositoryIndexEdge[], start: string | null, depth: number) {
+export function traceDistances(
+  nodes: Pick<RepositoryIndexNode, "id" | "recordType">[],
+  edges: Pick<RepositoryIndexEdge, "source" | "target">[],
+  start: string | null,
+  depth: number,
+) {
   const terminalIds = new Set(nodes.filter(node => node.recordType === "external_aggregate").map(node => node.id));
   const adjacency = new Map(nodes.map(node => [node.id, new Set<string>()]));
   for (const edge of edges) {
@@ -40,11 +45,15 @@ export function traceDistances(nodes: RepositoryIndexNode[], edges: RepositoryIn
   return distances;
 }
 
-export function directedLayout(nodes: RepositoryIndexNode[], edges: RepositoryIndexEdge[]) {
+export function directedLayout(
+  nodes: Pick<RepositoryIndexNode, "id">[],
+  edges: Pick<RepositoryIndexEdge, "id" | "source" | "target">[],
+  size = { width: 120, height: 38 },
+) {
   const graph = new dagre.graphlib.Graph({ multigraph: true });
   graph.setGraph({ rankdir: "LR", ranksep: 100, nodesep: 36, marginx: 30, marginy: 30 });
   graph.setDefaultEdgeLabel(() => ({}));
-  nodes.forEach(node => graph.setNode(node.id, { width: 120, height: 38 }));
+  nodes.forEach(node => graph.setNode(node.id, { ...size }));
   edges.forEach(edge => {
     if (edge.source !== edge.target && graph.hasNode(edge.source) && graph.hasNode(edge.target)) {
       graph.setEdge(edge.source, edge.target, {}, edge.id);

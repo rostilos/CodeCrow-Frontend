@@ -1,3 +1,4 @@
+import { ReasoningEditor } from "@/components/ReasoningEditor";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { OpenRouterProviderSelector } from "@/components/OpenRouterProviderSelector";
@@ -19,7 +20,7 @@ import {
 import { ModelSelector } from "@/components/ModelSelector";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ProviderIcon, providerInfo } from "@/components/ProviderIcon";
 import {
   Dialog,
   DialogContent,
@@ -105,7 +106,7 @@ export default function AISettings() {
   const normalizedConnectionSearch = connectionSearchQuery.trim().toLowerCase();
   const filteredConnections = connections.filter((connection) => {
     if (!normalizedConnectionSearch) return true;
-    return [connection.name, connection.providerKey, connection.aiModel, connection.baseUrl].some(
+    return [connection.name, connection.providerKey, providerInfo[connection.providerKey]?.name, connection.aiModel, connection.baseUrl].some(
       (value) => value?.toLowerCase().includes(normalizedConnectionSearch),
     );
   });
@@ -306,27 +307,6 @@ export default function AISettings() {
     }
   };
 
-  const getProviderIcon = (provider: string) => {
-    return <Brain className="h-4 w-4" />;
-  };
-
-  const getProviderBadge = (provider: string) => {
-    const colors = {
-      OPENAI: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-      ANTHROPIC: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
-      OPENROUTER: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
-      GOOGLE: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300",
-      GOOGLE_VERTEX: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-300",
-      OPENAI_COMPATIBLE: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
-    };
-
-    return (
-      <Badge className={colors[provider as keyof typeof colors] || "bg-gray-100 text-gray-800"}>
-        {provider}
-      </Badge>
-    );
-  };
-
   if (loading) {
     return <PageSkeleton />;
   }
@@ -339,12 +319,15 @@ export default function AISettings() {
           description="Manage your AI providers and models for code review"
           actions={
             canManageWorkspace() && (
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus />
-                  {FEATURES.BILLING ? "Add your own API key" : "Add AI Connection"}
-                </Button>
-              </DialogTrigger>
+              <div className="flex flex-wrap items-center gap-2">
+                {currentWorkspace && <ReasoningEditor key={currentWorkspace.slug} workspace={currentWorkspace.slug} />}
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus />
+                    {FEATURES.BILLING ? "Add your own API key" : "Add AI Connection"}
+                  </Button>
+                </DialogTrigger>
+              </div>
             )
           }
         />
@@ -766,75 +749,54 @@ export default function AISettings() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {filteredConnections.map((connection) => (
-                <Card key={connection.id} className="app-item group cursor-pointer">
-                  <CardHeader className="pb-3 pt-5 px-5 relative z-10">
-                    <CardTitle className="mb-2 flex items-center justify-between">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="h-10 w-10 rounded-xl bg-background/80 shadow-sm ring-1 ring-border flex items-center justify-center shrink-0 group-hover:ring-primary/40 group-hover:bg-primary/10 transition-all duration-300">
-                            {getProviderIcon(connection.providerKey)}
-                          </div>
-                          <span className="text-lg font-bold group-hover:text-primary transition-colors truncate">
-                            {connection.name || connection.aiModel}
-                          </span>
-                        </div>
-                        <CardDescription className="text-xs ml-[3.25rem] mt-[-0.25rem] opacity-80 group-hover:opacity-100 transition-opacity">
-                          Created {new Date(connection.createdAt).toLocaleDateString()}
-                        </CardDescription>
-                      </div>
-                      <div className="flex shrink-0">{getProviderBadge(connection.providerKey)}</div>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-3 pb-5 px-5 flex-1 flex flex-col gap-4 relative z-10">
-                    <div className="space-y-2 px-3 py-2 rounded-lg bg-background/50 border border-border/60 group-hover:border-primary/20 transition-colors">
-                      {connection.name && (
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground font-medium">Name</span>
-                          <span className="font-semibold truncate max-w-[150px]" title={connection.name}>
-                            {connection.name}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground font-medium">Provider</span>
-                        <span className="font-semibold">{connection.providerKey}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground font-medium">Model</span>
-                        <span
-                          className="font-semibold truncate max-w-[150px]"
-                          title={connection.aiModel}
-                        >
-                          {connection.aiModel}
+                <Card key={connection.id} className="app-item">
+                  <CardHeader className="flex-row items-center gap-3 space-y-0 p-5 pb-4">
+                    <ProviderIcon provider={connection.providerKey} />
+                    <div className="min-w-0">
+                      <CardTitle className="text-base font-semibold">
+                        <span className="block truncate" title={connection.name?.trim() || connection.aiModel}>
+                          {connection.name?.trim() || connection.aiModel}
                         </span>
-                      </div>
+                      </CardTitle>
+                      <CardDescription className="mt-0.5 text-xs">
+                        {providerInfo[connection.providerKey]?.name ?? connection.providerKey}
+                      </CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="flex flex-1 flex-col gap-4 px-5 pb-5 pt-0">
+                    <dl className="mb-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 border-t pt-4 text-xs">
+                      {connection.name?.trim() && (
+                        <>
+                          <dt className="text-muted-foreground">Model</dt>
+                          <dd className="truncate text-right font-medium" title={connection.aiModel}>{connection.aiModel}</dd>
+                        </>
+                      )}
+                      <dt className="text-muted-foreground">Created</dt>
+                      <dd className="text-right font-medium">{new Date(connection.createdAt).toLocaleDateString()}</dd>
                       {connection.baseUrl && (
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground font-medium">
-                            {connection.providerKey === "GOOGLE_VERTEX"
-                              ? "Project / Location"
-                              : "Endpoint"}
-                          </span>
-                          <span
-                            className="font-semibold truncate max-w-[200px]"
-                            title={connection.baseUrl}
-                          >
-                            {connection.baseUrl}
-                          </span>
-                        </div>
+                        <>
+                          <dt className="text-muted-foreground">
+                            {connection.providerKey === "GOOGLE_VERTEX" ? "Project / Location" : "Endpoint"}
+                          </dt>
+                          <dd className="truncate text-right font-medium" title={connection.baseUrl}>{connection.baseUrl}</dd>
+                        </>
                       )}
                       {connection.providerKey === "OPENAI_COMPATIBLE" && connection.customParameters && (
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground font-medium">Custom params</span>
-                          <span className="font-semibold">Configured</span>
-                        </div>
+                        <>
+                          <dt className="text-muted-foreground">Custom params</dt>
+                          <dd className="text-right font-medium">Configured</dd>
+                        </>
                       )}
-                    </div>
+                    </dl>
 
+                    {canManageWorkspace() && currentWorkspace && (
+                      <ReasoningEditor workspace={currentWorkspace.slug} scope={{ connectionId: connection.id }}
+                        title={connection.aiModel} />
+                    )}
                     {canManageWorkspace() && (
-                      <div className="mt-auto pt-2 flex space-x-2">
+                      <div className="flex gap-2">
                         <Button
                           variant="outline"
                           size="sm"
@@ -861,6 +823,7 @@ export default function AISettings() {
                         <Button
                           variant="outline"
                           size="icon"
+                          aria-label={`Delete ${connection.name?.trim() || connection.aiModel}`}
                           onClick={() => handleDeleteConnection(connection.id)}
                           className="h-9 w-9 shrink-0 text-destructive border-border/60 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
                         >

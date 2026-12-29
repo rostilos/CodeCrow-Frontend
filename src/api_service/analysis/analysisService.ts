@@ -321,6 +321,22 @@ export interface SourceAvailabilityResponse {
   prNumbers: number[];
 }
 
+export interface PrChangeGraph {
+  overview: string | null;
+  coverage: string;
+  partial: boolean;
+  unresolved: number;
+  areas: { title: string; paths: string[]; changes: string[] }[];
+  files: {
+    path: string; oldPath: string | null; changeType: string | null;
+    summary: string | null; changes: string[]; symbols: string[];
+  }[];
+  links: {
+    source: string; target: string; relationship: string;
+    change: string; count: number; evidence: string | null;
+  }[];
+}
+
 export interface QaDocDocumentResponse {
   revision?: string;
   available: boolean;
@@ -354,6 +370,13 @@ export interface QaDocProgressUpdate {
 }
 
 class AnalysisService extends ApiService {
+  getChangedAreas(workspace: string, project: string, pr: number, version: number, signal: AbortSignal) {
+    return this.request<PrChangeGraph>(
+      `/${encodeURIComponent(workspace)}/project/${encodeURIComponent(project)}/pull-requests/${pr}/changed-areas?prVersion=${version}`,
+      { signal }, true,
+    );
+  }
+
   async getQaDocProgress(workspace: string, project: string, pr: number): Promise<QaDocProgress> {
     return this.request(`/${workspace}/project/${project}/pull-requests/${pr}/qa-doc/progress`, {}, true);
   }

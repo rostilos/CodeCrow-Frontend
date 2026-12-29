@@ -19,6 +19,7 @@ export interface WorkspaceDTO {
 
 export interface WorkspaceMemberDTO {
   id: number;
+  userId: number;
   username: string;
   email: string;
   avatarUrl?: string;

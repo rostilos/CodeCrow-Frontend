@@ -63,7 +63,7 @@ export type VcsConnectionType =
   | "APPLICATION"
   | "ACCESS_TOKEN"
   | "REPOSITORY_TOKEN";
-export type VcsProvider = "BITBUCKET_CLOUD" | "GITHUB" | "GITLAB";
+export type VcsProvider = "BITBUCKET_CLOUD" | "BITBUCKET_SERVER" | "GITHUB" | "GITLAB";
 
 export interface ProjectDTO {
   id: number | string;
@@ -74,6 +74,8 @@ export interface ProjectDTO {
   vcsProvider?: VcsProvider | null;
   vcsBaseUrl?: string | null;
   aiConnectionId?: number;
+  aiConnectionName?: string | null;
+  lastAnalysisAt?: string | null;
   projectVcsWorkspace?: string;
   projectVcsRepoSlug?: string; // Backend returns this name
   projectRepoSlug?: string; // Alias for compatibility

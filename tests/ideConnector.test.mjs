@@ -16,6 +16,7 @@ test("MCP initialize, tool discovery, notifications, errors and tool results", a
   assert.equal(await dispatch({ jsonrpc: "2.0", method: "notifications/initialized" }, config), null);
   const list = await dispatch({ jsonrpc: "2.0", id: 2, method: "tools/list" }, config);
   assert(list.result.tools.some(t => t.name === "getReviewContext"));
+  assert(list.result.tools.find(t => t.name === "getChangedAreas").annotations.readOnlyHint);
   const result = await dispatch({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "getReviewContext" } }, config, async () => ({ issues: [] }));
   assert.deepEqual(result.result.structuredContent, { issues: [] });
   const denied = await dispatch({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "getReviewContext" } }, config, async () => { throw new Error("403"); });
@@ -33,6 +34,24 @@ test("review context automatically passes checkout identity and keeps uncommitte
   assert.equal(url.searchParams.get("branch"), "feature/fix");
   assert.equal(url.searchParams.get("commitHash"), "abc");
   assert.deepEqual(result.localChanges.changedFiles, ["src/test.ts"]);
+});
+
+test("changed areas uses the configured project for latest and paged exact reviews", async () => {
+  const paths = [];
+  const request = async (_, path, options) => {
+    assert.equal(options.token, config.token);
+    paths.push(path);
+    return { prVersion: 3, nextOffset: 20 };
+  };
+  const page = await callTool(config, "getChangedAreas", { prNumber: 42, project: "other" }, request);
+  await callTool(config, "getChangedAreas", { prNumber: 42, prVersion: page.prVersion, offset: page.nextOffset }, request);
+  for (const args of [{ prNumber: "../" }, { prNumber: 42, prVersion: -1 }, { prNumber: 42, offset: -1 }]) {
+    await assert.rejects(callTool(config, "getChangedAreas", args, request));
+  }
+  assert.deepEqual(paths, [
+    "/team/project/api/pull-requests/42/changed-areas?offset=0",
+    "/team/project/api/pull-requests/42/changed-areas?offset=20&prVersion=3",
+  ]);
 });
 
 test("invalid identifiers and credentials in URLs cannot be forwarded", async () => {

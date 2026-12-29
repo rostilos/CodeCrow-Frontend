@@ -1,6 +1,6 @@
 import { severities, SeverityBadge, type Severity } from "@/components/ui/severity";
 import { IssueSummary } from "@/components/ui/issue-summary";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -153,8 +153,11 @@ function getRepoSlug(project: ProjectDTO | null): string | undefined {
   return project?.projectVcsRepoSlug || project?.projectRepoSlug;
 }
 
+const ChangedAreas = lazy(() => import("@/components/ChangedAreas"));
+
 const DASHBOARD_SUB_TABS = [
   "preview",
+  "changed-areas",
   "issues",
   "activity",
   "partial",
@@ -238,7 +241,9 @@ function ProjectDashboardContent() {
     useState<DetailedProjectStatsData | null>(null);
   const [selectedIssues, setSelectedIssues] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
-  const [prTab, setPrTab] = useState<DashboardSubTab>(() => searchParams.get("reviewCheckId") || searchParams.get("subTab") === "checks" ? "checks" : "preview");
+  const [prTab, setPrTab] = useState<DashboardSubTab>(() =>
+    searchParams.get("reviewCheckId") || searchParams.get("subTab") === "checks" ? "checks" :
+      searchParams.get("subTab") === "changed-areas" ? "changed-areas" : "preview");
   const [branchTab, setBranchTab] = useState<DashboardSubTab>("preview");
   const [analysisSummary, setAnalysisSummary] = useState<string | null>(null);
   const [jobsRefreshKey, setJobsRefreshKey] = useState(0);
@@ -374,7 +379,7 @@ function ProjectDashboardContent() {
     if (reviewCheckId) {
       setPrTab("checks");
     } else if (isDashboardSubTab(returnTab)) {
-      setBranchTab(returnTab === "checks" ? "preview" : returnTab);
+      setBranchTab(returnTab === "checks" || returnTab === "changed-areas" ? "preview" : returnTab);
       setPrTab(returnTab === "partial" ? "preview" : returnTab);
       // Clean up one-time returnTab param, persist as subTab for browser back
       if (searchParams.has("returnTab")) {
@@ -773,6 +778,7 @@ function ProjectDashboardContent() {
     // Update URL with prId (remove filter params)
     const newParams = new URLSearchParams();
     newParams.set("prId", String(pr.id));
+    if (prTab === "changed-areas") newParams.set("subTab", prTab);
     queryClient.setQueryData([...selectorKey, "selected-pr", String(pr.id), null], pr);
     setSearchParams(newParams);
   };
@@ -835,6 +841,7 @@ function ProjectDashboardContent() {
       const params = new URLSearchParams();
       params.set("prId", String(selectedPR.id));
       params.set("version", String(versionNum));
+      if (prTab === "changed-areas") params.set("subTab", prTab);
       setSearchParams(params);
     }
   };
@@ -1565,6 +1572,11 @@ function ProjectDashboardContent() {
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
                 )}
               </button>
+              {selectionType === "pr" && <button onClick={() => setPrTab("changed-areas")}
+                className={`pb-3 text-sm font-medium transition-colors relative ${prTab === "changed-areas" ? "text-primary !font-semibold" : "text-muted-foreground hover:text-foreground"}`}>
+                Changed areas
+                {prTab === "changed-areas" && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />}
+              </button>}
               {selectionType === "pr" && <button onClick={() => setPrTab("checks")}
                 className={`pb-3 text-sm font-medium transition-colors relative ${prTab === "checks" ? "text-primary !font-semibold" : "text-muted-foreground hover:text-foreground"}`}>
                 Dependency security
@@ -2300,6 +2312,14 @@ function ProjectDashboardContent() {
                   )}
                 </CardContent>
               </Card>
+            )}
+
+            {prTab === "changed-areas" && currentWorkspace && namespace && !analysisError && (
+              <Suspense fallback={<p role="status">Loading changed areas…</p>}>
+                {analysisLoading ? <p role="status">Loading analysis…</p> :
+                  <ChangedAreas key={`${selectedPR.prNumber}/${selectedVersion}`}
+                    workspace={currentWorkspace.slug} project={namespace} pr={selectedPR.prNumber} version={selectedVersion} />}
+              </Suspense>
             )}
 
             {prTab === "checks" && currentWorkspace && namespace && (

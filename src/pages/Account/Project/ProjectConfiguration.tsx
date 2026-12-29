@@ -1,3 +1,4 @@
+import { ReasoningEditor } from "@/components/ReasoningEditor";
 import { PageHeader } from "@/components/ui/page-header";
 import { SettingsLayout } from "@/components/ui/settings-layout";
 import { FEATURES } from "@/config/features";
@@ -2195,6 +2196,12 @@ export default function ProjectConfiguration() {
               </div>
             </CardHeader>
             <CardContent>
+              {project && currentWorkspace && canManageWorkspace() && (
+                <div className="mb-4">
+                  <ReasoningEditor key={`${currentWorkspace.slug}-${project.id}-${selectedAiConnectionId}`}
+                    workspace={currentWorkspace.slug} scope={{ projectId: Number(project.id) }} title={project.name} />
+                </div>
+              )}
               {project?.aiConnectionId && (
                 <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
                   <div className="flex items-center space-x-2">
@@ -2367,23 +2374,27 @@ export default function ProjectConfiguration() {
   return (
     <>
       <div className="app-page">
-        <Button
-          variant="ghost"
-          onClick={() => navigate(routes.projectDetail(namespace!))}
-          size="sm"
-          className="mb-6"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Project
-        </Button>
-
-        <div className="mb-6">
-          <PageHeader title={project.name} description="Configure project settings and integrations" />
+        <div className="flex flex-col items-start gap-1 lg:flex-row">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2 shrink-0 lg:w-9 lg:px-0"
+            title="Back to Project"
+            onClick={() => navigate(routes.projectDetail(namespace!))}
+          >
+            <ArrowLeft />
+            <span className="lg:sr-only">Back to Project</span>
+          </Button>
+          <PageHeader
+            className="min-w-0 [overflow-wrap:anywhere]"
+            title={project.name}
+            description="Configure project settings and integrations"
+          />
         </div>
 
         <SettingsLayout items={navItems} active={activeTab} onSelect={handleNavClick}>
-            {renderContent()}
-          </SettingsLayout>
+          {renderContent()}
+        </SettingsLayout>
       </div>
 
       {/* VCS Change Confirmation Dialog */}

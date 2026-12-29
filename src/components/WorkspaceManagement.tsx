@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Users, UserPlus, Shield, UserCog } from 'lucide-react';
+import { Users, UserPlus, UserMinus, UserCog } from 'lucide-react';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { authUtils } from '@/lib/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +17,8 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function WorkspaceManagement() {
-  const { currentWorkspace } = useWorkspace();
+  const { currentWorkspace, refreshWorkspaces } = useWorkspace();
+  const currentUserId = Number(authUtils.getUser()?.id);
   const { toast } = useToast();
   const [members, setMembers] = useState<WorkspaceMemberDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,6 +36,8 @@ export default function WorkspaceManagement() {
   const [isRegistering, setIsRegistering] = useState(false);
   const [changeRoleDialogOpen, setChangeRoleDialogOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<WorkspaceMemberDTO | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<WorkspaceMemberDTO | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [newRole, setNewRole] = useState<string>('MEMBER');
 
   const loadMembers = async () => {
@@ -96,6 +101,26 @@ export default function WorkspaceManagement() {
         description: error?.message,
         variant: "destructive",
       });
+    }
+  };
+
+  const removeMember = async () => {
+    if (!currentWorkspace || !removeTarget || removing) return;
+    setRemoving(true);
+    try {
+      await workspaceService.removeMember(currentWorkspace.slug, { username: removeTarget.username });
+      setMembers(previous => previous.filter(member => member.id !== removeTarget.id));
+      setRemoveTarget(null);
+      toast({ title: `${removeTarget.username} removed from ${currentWorkspace.name}` });
+      await refreshWorkspaces();
+    } catch (error) {
+      toast({
+        title: "Could not remove member",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -364,8 +389,8 @@ export default function WorkspaceManagement() {
               </div>
             ) : (
               members.map((member) => (
-                <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center space-x-4">
+                <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg">
+                  <div className="flex min-w-0 items-center space-x-4 break-all">
                     <Avatar className="h-10 w-10">
                       <AvatarImage src={member.avatarUrl} alt={member.username} referrerPolicy="no-referrer" />
                       <AvatarFallback className="bg-primary/10 text-primary">
@@ -389,15 +414,24 @@ export default function WorkspaceManagement() {
                       <Button variant="ghost" size="sm" onClick={() => void revokeInvite(member)}>
                         Revoke invitation
                       </Button>
-                    ) : member.role !== 'OWNER' && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openChangeRoleDialog(member)}
-                        title="Change role"
-                      >
-                        <UserCog className="h-4 w-4" />
-                      </Button>
+                    ) : member.status === 'ACTIVE' && member.role !== 'OWNER' && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openChangeRoleDialog(member)}
+                          title="Change role"
+                        >
+                          <UserCog className="h-4 w-4" />
+                        </Button>
+                        {member.userId !== currentUserId && (
+                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
+                            aria-label={`Remove ${member.username} from workspace`}
+                            onClick={() => setRemoveTarget(member)}>
+                            <UserMinus className="mr-2 h-4 w-4" />Remove
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -406,6 +440,24 @@ export default function WorkspaceManagement() {
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={!!removeTarget} onOpenChange={open => { if (!open && !removing) setRemoveTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove member?</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {removeTarget?.username} will lose access to {currentWorkspace?.name} and its projects.
+              Their account and other workspaces will stay unchanged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removing}>Cancel</AlertDialogCancel>
+            <Button variant="destructive" disabled={removing} onClick={removeMember}>
+              {removing ? "Removing…" : "Remove member"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={changeRoleDialogOpen} onOpenChange={setChangeRoleDialogOpen}>
         <DialogContent className="max-w-md">

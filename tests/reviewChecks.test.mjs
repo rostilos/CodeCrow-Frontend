@@ -48,5 +48,6 @@ test("current and legacy Composer links open checks on the first render, before 
     assert.deepEqual(initial(params), { tab: "checks", selection: "pr" });
   }
   assert.deepEqual(initial(new URLSearchParams("prNumber=42&subTab=checks")), { tab: "checks", selection: "pr" });
+  assert.deepEqual(initial(new URLSearchParams("prNumber=42&subTab=changed-areas&version=1")), { tab: "changed-areas", selection: "pr" });
   assert.deepEqual(initial(new URLSearchParams()), { tab: "preview", selection: "branch" });
 });
