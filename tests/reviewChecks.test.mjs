@@ -31,6 +31,10 @@ const dashboard = await readFile(new URL("../src/pages/ProjectDashboard.tsx", im
 const tree = ts.createSourceFile("ProjectDashboard.tsx", dashboard, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const initializers = {};
 function visit(node) {
+  if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
+      ["handleBulkStatusUpdate", "handleUpdateIssueStatus"].includes(node.name.text)) {
+    initializers[node.name.text] = node.initializer.getText(tree);
+  }
   if (ts.isVariableDeclaration(node) && ts.isArrayBindingPattern(node.name)) {
     const name = node.name.elements[0].name.getText(tree);
     if (["prTab", "selectionType"].includes(name)) initializers[name] = node.initializer.arguments[0].getText(tree);
@@ -50,4 +54,28 @@ test("current and legacy Composer links open checks on the first render, before 
   assert.deepEqual(initial(new URLSearchParams("prNumber=42&subTab=checks")), { tab: "checks", selection: "pr" });
   assert.deepEqual(initial(new URLSearchParams("prNumber=42&subTab=changed-areas&version=1")), { tab: "changed-areas", selection: "pr" });
   assert.deepEqual(initial(new URLSearchParams()), { tab: "preview", selection: "branch" });
+});
+
+test("dashboard routes the same numeric ID to the selected issue table", async () => {
+  const { actions } = await load(`export const actions = (selectionType, analysisService) => {
+    const currentWorkspace = {slug: "workspace"}, namespace = "project", selectedIssues = new Set(["7"]);
+    const analysisIssues = [], selectedPR = null, selectedBranch = "main";
+    const toast = ({variant}) => { if (variant === "destructive") throw new Error("status action failed"); };
+    const setAnalysisIssues = () => {}, setBulkUpdating = () => {}, setSelectedIssues = () => {}, loadBranchData = () => {};
+    return { single: ${initializers.handleUpdateIssueStatus}, bulk: ${initializers.handleBulkStatusUpdate} };
+  };`);
+  for (const mode of ["branch", "pr"]) {
+    const calls = [];
+    const service = new Proxy({}, { get: (_, method) => (...args) => {
+      calls.push([method, ...args.slice(0, 4)]);
+      return { success: true, successCount: 1, failureCount: 0, failedIds: [] };
+    }});
+    const { single, bulk } = actions(mode, service);
+    await single("7", "open");
+    await bulk("resolved");
+    assert.deepEqual(calls, [
+      [mode === "branch" ? "updateBranchIssueStatus" : "updateIssueStatus", "workspace", "project", "7", false],
+      [mode === "branch" ? "bulkUpdateBranchIssueStatus" : "bulkUpdateIssueStatus", "workspace", "project", ["7"], true],
+    ]);
+  }
 });

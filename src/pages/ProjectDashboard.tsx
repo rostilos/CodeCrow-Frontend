@@ -465,6 +465,11 @@ function ProjectDashboardContent() {
     }
   }, [selectionType, selectedPR?.prNumber, prTab, loadQaDocForPR]);
 
+  // Branch and PR issues have independent ID spaces.
+  useEffect(() => {
+    setSelectedIssues(new Set());
+  }, [workspaceSlug, namespace, selectionType, selectedBranch, selectedPR?.prNumber, selectedVersion]);
+
   // Lazy load branch issues when switching to Issues tab
   useEffect(() => {
     if (
@@ -966,6 +971,15 @@ function ProjectDashboardContent() {
 
     try {
       const isResolved = newStatus === "resolved";
+      if (selectionType === "branch") {
+        const response = await analysisService.updateBranchIssueStatus(
+          currentWorkspace.slug, namespace, issueId, isResolved,
+        );
+        if (!response.success) throw new Error(response.errorMessage || "Could not update branch issue");
+        if (selectedBranch) await loadBranchData(selectedBranch);
+        toast({ title: "Success", description: "Issue status updated successfully" });
+        return;
+      }
       // Find the issue to get its commit hash for context
       const issueToUpdate = analysisIssues.find((i) => i.id === issueId);
       const commitHash =
@@ -1051,37 +1065,14 @@ function ProjectDashboardContent() {
     setBulkUpdating(true);
     try {
       const isResolved = newStatus === "resolved";
-      const result = await analysisService.bulkUpdateIssueStatus(
-        currentWorkspace.slug,
-        namespace,
-        Array.from(selectedIssues),
-        isResolved,
-      );
+      const ids = Array.from(selectedIssues);
+      const result = selectionType === "branch"
+        ? await analysisService.bulkUpdateBranchIssueStatus(currentWorkspace.slug, namespace, ids, isResolved)
+        : await analysisService.bulkUpdateIssueStatus(currentWorkspace.slug, namespace, ids, isResolved);
 
-      // Update local state for successful updates
-      if (selectionType === "branch" && branchTab === "issues") {
-        // Update branch issues state
-        setBranchIssues((prev) =>
-          prev.map((issue) =>
-            selectedIssues.has(issue.id) &&
-            !result.failedIds.includes(Number(issue.id))
-              ? { ...issue, status: newStatus }
-              : issue,
-          ),
-        );
-        // Reload branch issues to get updated count and filtered list
-        if (selectedBranch) {
-          await loadBranchIssues(selectedBranch, 1, false);
-          // Also reload stats to update the counter in the tab
-          await loadBranchData(selectedBranch);
-        }
-      } else if (selectionType === "branch") {
-        // For branch preview tab, reload branch stats
-        if (selectedBranch) {
-          await loadBranchData(selectedBranch);
-          // Also reload issues if we're in branch mode
-          await loadBranchIssues(selectedBranch, 1, false);
-        }
+      if (selectionType === "branch") {
+        // Loading branch stats triggers a single refresh of the active issues tab.
+        if (selectedBranch) await loadBranchData(selectedBranch);
       } else {
         // Update PR analysis issues state
         setAnalysisIssues((prev) =>
