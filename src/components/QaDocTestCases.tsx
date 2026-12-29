@@ -59,21 +59,26 @@ export function QaDocTestCases({
             key={testCaseKey}
             value={`test-case-${index}`}
             className={cn(
-              "overflow-hidden rounded-xl border bg-card px-4 transition-colors data-[state=open]:border-primary/40 data-[state=open]:shadow-sm",
+              "overflow-hidden rounded-xl border bg-card transition-colors data-[state=open]:border-primary/40 data-[state=open]:shadow-sm",
               isCompleted && "border-emerald-500/30 bg-emerald-500/[0.03]",
             )}
           >
-            <div className="flex items-start gap-3">
-              <div className="flex h-[60px] shrink-0 items-center">
-                {onCheck && <Checkbox
+            <div className="relative">
+              {onCheck && (
+                <Checkbox
                   checked={isCompleted}
                   disabled={disabled}
                   onCheckedChange={(checked) => onCheck(index, checked === true)}
                   aria-label={`Mark ${testCase.title} as ${isCompleted ? "incomplete" : "complete"}`}
-                  className="h-5 w-5 border-muted-foreground/50 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600 grow"
-                />}
-              </div>
-              <AccordionTrigger className="min-w-0 flex-1 gap-4 py-4 text-left hover:no-underline">
+                  className="absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 border-muted-foreground/50 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600"
+                />
+              )}
+              <AccordionTrigger
+                className={cn(
+                  "min-w-0 gap-4 p-4 text-left [overflow-wrap:anywhere] hover:no-underline focus-visible:ring-inset",
+                  onCheck && "pl-12",
+                )}
+              >
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <span className="mt-0.5 flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md bg-muted px-1.5 text-xs font-semibold tabular-nums text-muted-foreground">
                     {String(index + 1).padStart(2, "0")}
@@ -106,7 +111,7 @@ export function QaDocTestCases({
                 </div>
               </AccordionTrigger>
             </div>
-            <AccordionContent className="-mx-4 border-t bg-muted/10 px-4 pb-5 pt-5 sm:px-6">
+            <AccordionContent className="border-t bg-muted/10 px-4 pb-5 pt-5 sm:px-6">
               <MarkdownRenderer content={testCase.descriptionMarkdown} />
             </AccordionContent>
           </AccordionItem>

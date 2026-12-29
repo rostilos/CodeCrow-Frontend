@@ -29,7 +29,7 @@ export function QaDocTestCasesSection({
             Manual test scenarios
           </h2>
           <p className="text-sm text-muted-foreground">
-            Select a test-case title to view its setup, steps, and expected result.
+            Select a row to show or hide the setup, steps, and expected result.
           </p>
         </div>
         <Badge variant="outline" className="w-fit gap-1.5 bg-background font-normal">
